@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up Xiaolai Blog database, uploads and release
+After=network.target
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/bin/bash /path/to/ops/backup_server.sh /path/to/backend /path/to/frontend /path/to/backups /path/to/uploads /path/to/backend/uploads
