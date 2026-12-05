@@ -6,11 +6,19 @@
 
       <!-- Hero 文案 -->
       <div class="hero-block">
-        <p class="hero-name">咲来</p>
-        <div class="hero-desc">
-          <span>你好！我是阿咲，一名喜欢通过创造学习的软件工程师。</span>
-          <span><br aria-hidden="true" /></span>
-          <span>最近我一直在深入学习 Agent 智能体开发和大型语言模型。</span>
+        <div class="hero-intro">
+          <div class="hero-avatar">
+            <img :src="avatarUrl" alt="阿咲的头像" />
+          </div>
+          <div class="hero-copy">
+            <p class="hero-name">咲来</p>
+            <p class="hero-role">Java 后端开发者 · AI Agent 学习者</p>
+            <div class="hero-desc">
+              <span>你好！我是阿咲，一名喜欢通过创造学习的软件工程师。</span>
+              <span><br aria-hidden="true" /></span>
+              <span>最近我一直在深入学习 Agent 智能体开发和大型语言模型。</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -138,6 +146,7 @@ import { ref, reactive } from 'vue'
 import LivePreview, { type TourStep } from '@/components/LivePreview.vue'
 import MusicCard from '@/components/MusicCard.vue'
 import FilmCard from '@/components/FilmCard.vue'
+import avatarUrl from '@/assets/avatar.png'
 
 
 /* 实时预览仅在用户明确悬停或键盘聚焦时挂载，手机端点击直接进入页面。 */
@@ -283,11 +292,36 @@ const cards: HomeCard[] = [
 .hero-block {
   position: relative;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
   padding: 56px 64px 0;
-  min-height: 176px;
+  min-height: 216px;
+}
+
+.hero-intro {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.hero-avatar {
+  width: 104px;
+  height: 104px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 4px solid rgba(255, 255, 255, 0.72);
+  border-radius: 50%;
+  box-shadow: 0 10px 28px rgba(126, 99, 160, 0.16);
+  animation: heroFadeUp 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+.hero-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-copy {
+  min-width: 0;
 }
 
 .hero-name {
@@ -298,6 +332,18 @@ const cards: HomeCard[] = [
   letter-spacing: 0.0125em;
   color: #3f3f46;
   animation: heroFadeUp 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+.hero-role {
+  margin-top: 2px;
+  color: #71717a;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  animation: heroFadeUp 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 60ms both;
+}
+
+[data-theme='dark'] .hero-role {
+  color: #b4b0bc;
 }
 
 [data-theme='dark'] .hero-name {
@@ -311,7 +357,7 @@ const cards: HomeCard[] = [
   letter-spacing: 0.025em;
   line-height: 1.5;
   color: #a1a1aa;
-  margin-top: 4px;
+  margin-top: 10px;
   white-space: pre-wrap;
   animation: heroFadeUp 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 120ms both;
 }
@@ -400,7 +446,7 @@ const cards: HomeCard[] = [
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 24px;
-  padding: 10px 64px 8px;
+  padding: 48px 64px 8px;
 }
 
 .project-card {
@@ -575,7 +621,9 @@ const cards: HomeCard[] = [
 
 @media (prefers-reduced-motion: reduce) {
   .project-card,
+  .hero-avatar,
   .hero-name,
+  .hero-role,
   .hero-desc {
     animation: none;
   }
@@ -591,11 +639,28 @@ const cards: HomeCard[] = [
 
   .hero-block {
     padding-top: 80px;
-    min-height: 210px;
+    min-height: 280px;
+  }
+
+  .hero-intro {
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .hero-avatar {
+    width: 80px;
+    height: 80px;
+    border-width: 3px;
   }
 
   .hero-name {
     font-size: 32px;
+  }
+
+  .hero-role {
+    font-size: 15px;
+    letter-spacing: 0;
+    white-space: nowrap;
   }
 
   .hero-desc {
@@ -605,7 +670,7 @@ const cards: HomeCard[] = [
   .project-grid {
     grid-template-columns: 1fr;
     gap: 32px;
-    padding: 16px 24px;
+    padding: 40px 24px 16px;
   }
 
   .media {
