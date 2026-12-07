@@ -1,11 +1,13 @@
 <template>
-  <div class="about-page">
-    <div class="container-wide">
-      <!-- Hero -->
-      <section class="about-hero">
-        <div class="orb orb-lavender"></div>
-        <div class="orb orb-peach"></div>
-        <h1 class="about-title">关于我</h1>
+  <div class="about-page apple-container-narrow">
+    <!-- Hero -->
+    <header class="apple-page-head">
+      <h1>关于我</h1>
+      <p>记录全栈开发、AI Agent 探索与工程实践。</p>
+    </header>
+
+    <div class="about-sections">
+      <section class="apple-card profile-card">
         <div class="about-profile">
           <div class="avatar"><img :src="avatarUrl" alt="头像" /></div>
           <p class="about-lead">
@@ -15,7 +17,7 @@
       </section>
 
       <!-- NOW -->
-      <section class="now-card tint-paper">
+      <section class="apple-card now-card">
         <h2>现在在做</h2>
         <ul class="now-list">
           <li><strong>转型进行时</strong> — 从 Java 后端开发工程师转向全栈工程师</li>
@@ -23,8 +25,8 @@
         </ul>
       </section>
 
-      <!-- 技术栈：分类 + 图标胶囊（对标 ashishgogula.in 的 Tech Stack） -->
-      <section class="stack-section">
+      <!-- 技术栈 -->
+      <section class="apple-card stack-section">
         <h2>技术栈</h2>
         <div v-for="group in stackGroups" :key="group.label" class="stack-group">
           <p class="stack-label">{{ group.label }}</p>
@@ -37,6 +39,7 @@
               :target="t.href && t.href.startsWith('http') ? '_blank' : undefined"
               :rel="t.href && t.href.startsWith('http') ? 'noopener' : undefined"
               class="stack-pill"
+              :class="{ clickable: !!t.href }"
             >
               <svg v-if="t.icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="techIconPaths[t.icon]" /></svg>
               {{ t.name }}
@@ -48,15 +51,8 @@
       <!-- GitHub 年度贡献热力图 -->
       <GithubActivity v-if="githubUser" :user="githubUser" />
 
-      <!-- 力扣打卡活跃度（数据来自打卡日志 lc-log） -->
-      <GithubActivity
-        title="刷题活跃度"
-        unit="submissions"
-        url="/api/v1/github/leetcode"
-      />
-
       <!-- 自我介绍（后台可编辑；无内容时不渲染） -->
-      <section v-if="content" class="about-content-wrap">
+      <section v-if="content" class="apple-card about-content-wrap">
         <div v-if="loading" class="loading">加载中...</div>
         <div v-else class="about-content markdown-body" v-html="sanitizedContent"></div>
       </section>
@@ -173,65 +169,16 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.container-wide {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
-.about-hero {
-  position: relative;
-  padding: 72px 0 44px;
-  overflow: hidden;
-}
-
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.orb-lavender {
-  width: 240px;
-  height: 240px;
-  background: #e4deff;
-  top: -150px;
-  left: 4%;
-}
-
-.orb-peach {
-  width: 200px;
-  height: 200px;
-  background: #ffdfc8;
-  top: -140px;
-  right: 8%;
-}
-
-.about-title,
-.about-profile {
-  position: relative;
-  z-index: 1;
-}
-
-[data-theme='dark'] .orb {
-  opacity: 0.22;
-}
-
-.about-title {
-  font-family: var(--font-display);
-  font-size: clamp(36px, 5vw, 48px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  margin-bottom: 24px;
+.about-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 .about-profile {
   display: flex;
   gap: 24px;
   align-items: center;
-  position: relative;
 }
 
 .avatar {
@@ -240,7 +187,7 @@ onMounted(async () => {
   border-radius: 50%;
   overflow: hidden;
   flex: none;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--apple-shadow-rest);
 }
 
 .avatar img {
@@ -251,24 +198,16 @@ onMounted(async () => {
 }
 
 .about-lead {
-  font-size: 16.5px;
-  line-height: 1.85;
+  font-size: 17px;
+  line-height: 1.65;
   color: var(--text-secondary);
-  max-width: 620px;
 }
 
-/* ---------- NOW ---------- */
-.now-card {
-  border-radius: var(--radius-lg);
-  padding: 26px 28px;
-  margin-bottom: 24px;
-}
-
-.now-card h2 {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  margin-bottom: 14px;
+.now-card h2,
+.stack-section h2 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 16px;
 }
 
 .now-list {
@@ -279,25 +218,14 @@ onMounted(async () => {
 }
 
 .now-list li {
-  font-size: 14.5px;
-  line-height: 1.7;
+  font-size: 15px;
+  line-height: 1.65;
   color: var(--text-secondary);
 }
 
 .now-list strong {
   color: var(--text-primary);
-}
-
-/* ---------- 技术栈（胶囊式） ---------- */
-.stack-section {
-  margin-bottom: 48px;
-}
-
-.stack-section h2 {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  margin-bottom: 18px;
+  font-weight: 600;
 }
 
 .stack-group + .stack-group {
@@ -306,6 +234,7 @@ onMounted(async () => {
 
 .stack-label {
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-muted);
   margin-bottom: 10px;
 }
@@ -322,27 +251,18 @@ onMounted(async () => {
   gap: 7px;
   padding: 7px 15px;
   border-radius: 999px;
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12.5px;
+  font-weight: 500;
   color: var(--text-primary);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform 300ms var(--apple-ease), background-color 300ms var(--apple-ease), color 300ms var(--apple-ease);
 }
 
-a.stack-pill {
-  text-decoration: none;
-}
-
-.stack-pill:hover {
-  transform: translateY(-1px);
-  border-color: #d4d4d8;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
-}
-
-[data-theme='dark'] .stack-pill:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+.stack-pill.clickable:hover {
+  background: var(--accent-color);
+  color: #ffffff;
+  transform: translateY(-2px);
 }
 
 .stack-pill svg {
@@ -353,24 +273,11 @@ a.stack-pill {
   flex-shrink: 0;
 }
 
-.about-content-wrap {
-  padding-bottom: 40px;
-}
-
 .loading {
   text-align: center;
-  padding: 80px;
+  padding: 40px;
   color: var(--text-muted);
 }
-
-.tint-lavender { background: var(--tint-lavender); }
-.tint-peach { background: var(--tint-peach); }
-.tint-mint { background: var(--tint-mint); }
-.tint-sky { background: var(--tint-sky); }
-.tint-butter { background: var(--tint-butter); }
-/* 纸感浅色（NOW 卡）：近白渐变，暗色模式换深灰 */
-.tint-paper { background: linear-gradient(150deg, #fefefe, #f6f7f4); }
-[data-theme='dark'] .tint-paper { background: linear-gradient(150deg, #232326, #26262a); }
 
 @media (max-width: 720px) {
   .about-profile {

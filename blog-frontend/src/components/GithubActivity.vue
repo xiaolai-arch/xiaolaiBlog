@@ -146,23 +146,23 @@ onMounted(load)
 
 <style scoped>
 .gh-section {
-  margin-bottom: 48px;
+  margin-bottom: 0;
 }
 
 .gh-section h2 {
   font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  margin-bottom: 18px;
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 16px;
 }
 
 .gh-card {
   position: relative;
-  border: 1px solid var(--border-color);
+  border: none;
   background: var(--card-bg);
-  border-radius: 20px;
-  padding: 22px 22px 16px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  border-radius: 24px;
+  padding: 28px 32px 22px;
+  box-shadow: var(--apple-shadow-rest);
 }
 
 .gh-loading {

@@ -16,16 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = {
-        "app.public-url=https://test.example.com", "spring.mail.username=sender@example.com",
         "spring.datasource.url=${TEST_DATABASE_URL:jdbc:h2:mem:regression;MODE=MySQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,VALUE}",
         "spring.datasource.driver-class-name=${TEST_DATABASE_DRIVER:org.h2.Driver}",
         "spring.datasource.username=${TEST_DATABASE_USERNAME:sa}", "spring.datasource.password=${TEST_DATABASE_PASSWORD:}",
-        "app.content-limits.max-notes-per-user=3",
         "mybatis-plus.configuration.log-impl=org.apache.ibatis.logging.nologging.NoLoggingImpl"
 })
 @AutoConfigureMockMvc
 class RegressionIntegrationTest {
-    @org.springframework.boot.test.mock.mockito.MockBean org.springframework.mail.javamail.JavaMailSender mail;
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate db;
     @Autowired PasswordEncoder passwords;
@@ -38,7 +35,7 @@ class RegressionIntegrationTest {
             if ("MySQL".equals(connection.getMetaData().getDatabaseProductName())) {
                 // Only the disposable databases created by tools/verify_mysql.sh may be cleared.
                 assertTrue(connection.getCatalog().matches("xiaolai_test_[a-z0-9_]+"), "A disposable test database is required");
-                for (String table : new String[]{"content_revision", "account_token", "account_email", "study_item", "article_tag", "comment", "article", "category", "tag", "note", "user_progress", "media", "user"}) {
+                for (String table : new String[]{"content_revision", "article_tag", "comment", "article", "category", "tag", "media", "user"}) {
                     db.execute("DELETE FROM `" + table + "`");
                 }
                 createAdmin();
@@ -60,12 +57,7 @@ class RegressionIntegrationTest {
                 "create_time TIMESTAMP, update_time TIMESTAMP)");
         db.execute("CREATE TABLE media(id BIGINT AUTO_INCREMENT PRIMARY KEY, original_name VARCHAR(255), title VARCHAR(255), category_id BIGINT, " +
                 "stored_name VARCHAR(255), url VARCHAR(500), path VARCHAR(500), type VARCHAR(50), size BIGINT, create_time TIMESTAMP)");
-        db.execute("CREATE TABLE note(id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT, title VARCHAR(200), folder VARCHAR(100) DEFAULT '', content CLOB, create_time TIMESTAMP, update_time TIMESTAMP, deleted INT DEFAULT 0)");
-        db.execute("CREATE TABLE user_progress(id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT, prog_key VARCHAR(64), value CLOB, create_time TIMESTAMP, update_time TIMESTAMP, UNIQUE(user_id, prog_key))");
         db.execute("CREATE TABLE content_revision(id BIGINT AUTO_INCREMENT PRIMARY KEY, kind VARCHAR(16), resource_id BIGINT, owner_id BIGINT, title VARCHAR(200), content CLOB, metadata CLOB, create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
-        db.execute("CREATE TABLE account_email(user_id BIGINT PRIMARY KEY,email VARCHAR(254),verified INT,update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
-        db.execute("CREATE TABLE account_token(token_hash CHAR(64) PRIMARY KEY,user_id BIGINT,purpose VARCHAR(16),email VARCHAR(254),expires_at TIMESTAMP)");
-        db.execute("CREATE TABLE study_item(id BIGINT AUTO_INCREMENT PRIMARY KEY,user_id BIGINT,title VARCHAR(200),source_url VARCHAR(500),state VARCHAR(16),note_id BIGINT,review_at TIMESTAMP,update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
         createAdmin();
     }
 
@@ -98,15 +90,6 @@ class RegressionIntegrationTest {
         String token = login("original123");
         db.update("UPDATE user SET role='user' WHERE username='admin'");
         mvc.perform(get("/api/v1/admin/articles").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
-    }
-
-    @Test
-    void invalidRegistrationIsRejectedBeforeAccessingDatabase() throws Exception {
-        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"valid1234\"}"))
-                .andExpect(status().isUnprocessableEntity());
-        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"ab\",\"password\":\"valid1234\"}"))
-                .andExpect(status().isUnprocessableEntity());
-        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM user", Integer.class));
     }
 
     @Test
@@ -224,95 +207,6 @@ class RegressionIntegrationTest {
     }
 
     @Test
-    void authenticatedStorageEndpointsEnforceAccountLimits() throws Exception {
-        String token = login("original123");
-        for (int i = 1; i <= 3; i++) {
-            mvc.perform(post("/api/v1/notes").header("Authorization", "Bearer " + token)
-                            .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Note\",\"content\":\"body\"}"))
-                    .andExpect(jsonPath("$.code").value(200));
-        }
-        mvc.perform(post("/api/v1/notes").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Over quota\",\"content\":\"body\"}"))
-                .andExpect(jsonPath("$.code").value(422));
-
-        mvc.perform(put("/api/v1/progress/arbitrary-key").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"value\":\"[]\"}"))
-                .andExpect(jsonPath("$.code").value(422));
-        mvc.perform(put("/api/v1/progress/study:log").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"value\":\"not-json\"}"))
-                .andExpect(jsonPath("$.code").value(422));
-    }
-
-    @Test
-    void registrationCreatesIsolatedUserAndRejectsDuplicate() throws Exception {
-        String payload = "{\"username\":\"new-user\",\"password\":\"valid1234\"}";
-        var result = mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(payload))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.user.role").value("user"))
-                .andExpect(jsonPath("$.data.user.id").isNumber()).andReturn();
-        String token = json.readTree(result.getResponse().getContentAsString()).path("data").path("token").asText();
-        mvc.perform(get("/api/v1/admin/articles").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(payload))
-                .andExpect(jsonPath("$.code").value(422));
-    }
-
-    @Test
-    void noteSummaryOmitsContentAndOtherUsersCannotReadNote() throws Exception {
-        Long userId = db.queryForObject("SELECT id FROM user WHERE username='admin'", Long.class);
-        db.update("INSERT INTO note(id,user_id,title,content) VALUES(1,?,'Private','secret body')", userId);
-        db.update("INSERT INTO note(id,user_id,title,content) VALUES(2,999,'Someone else','secret')");
-        String token = login("original123");
-        mvc.perform(get("/api/v1/notes").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$.data.length()").value(1)).andExpect(jsonPath("$.data[0].content").doesNotExist());
-        mvc.perform(get("/api/v1/notes/1").header("Authorization", "Bearer " + token)).andExpect(jsonPath("$.data.content").value("secret body"));
-        mvc.perform(get("/api/v1/notes/2").header("Authorization", "Bearer " + token)).andExpect(jsonPath("$.code").value(404));
-    }
-
-    @Test
-    void progressMergesIndependentUpdatesAndPreservesCancellation() throws Exception {
-        String token = login("original123");
-        String a = "{\"version\":2,\"items\":{\"a\":{\"done\":true,\"at\":10}}}";
-        String b = "{\"version\":2,\"items\":{\"b\":{\"done\":true,\"at\":10},\"a\":{\"done\":false,\"at\":20}}}";
-        for (String value : new String[]{a, b, a}) {
-            mvc.perform(put("/api/v1/progress/leetcode").header("Authorization", "Bearer " + token)
-                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(java.util.Map.of("value", value))))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
-        }
-        var response = mvc.perform(get("/api/v1/progress/leetcode").header("Authorization", "Bearer " + token)).andReturn();
-        var state = json.readTree(json.readTree(response.getResponse().getContentAsString()).path("data").path("value").asText());
-        assertFalse(state.path("items").path("a").path("done").asBoolean());
-        assertTrue(state.path("items").path("b").path("done").asBoolean());
-    }
-
-    @Test
-    void simultaneousProgressUploadsRetainBothDevicesUpdates() throws Exception {
-        String token = login("original123");
-        var ready = new java.util.concurrent.CountDownLatch(2);
-        var start = new java.util.concurrent.CountDownLatch(1);
-        try (var workers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
-            var uploads = new java.util.ArrayList<java.util.concurrent.Future<?>>();
-            for (String item : new String[]{"device-a", "device-b"}) {
-                uploads.add(workers.submit(() -> {
-                    ready.countDown();
-                    assertTrue(start.await(10, java.util.concurrent.TimeUnit.SECONDS));
-                    String value = json.writeValueAsString(java.util.Map.of("version", 2, "items",
-                            java.util.Map.of(item, java.util.Map.of("done", true, "at", 100))));
-                    mvc.perform(put("/api/v1/progress/leetcode").header("Authorization", "Bearer " + token)
-                                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(java.util.Map.of("value", value))))
-                            .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
-                    return null;
-                }));
-            }
-            assertTrue(ready.await(10, java.util.concurrent.TimeUnit.SECONDS));
-            start.countDown();
-            for (var upload : uploads) upload.get(15, java.util.concurrent.TimeUnit.SECONDS);
-        }
-        String value = db.queryForObject("SELECT `value` FROM user_progress WHERE prog_key='leetcode'", String.class);
-        var items = json.readTree(value).path("items");
-        assertTrue(items.path("device-a").path("done").asBoolean());
-        assertTrue(items.path("device-b").path("done").asBoolean());
-        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM user_progress", Integer.class));
-    }
-    @Test
     void scheduledArticlesStayPrivateAcrossPublicRoutesAndSeriesIsOrdered() throws Exception {
         for (int i=1;i<=3;i++) db.update("INSERT INTO article(id,title,slug,content_md,content_html,status,is_top,views,series_name,series_order,publish_at,create_time) VALUES(?,?,?,'body','body',1,1,0,'Course',?,?,CURRENT_TIMESTAMP)", i,"Post "+i,"scheduled-"+i,4-i,i==3?java.time.LocalDateTime.now().plusDays(1):null);
         mvc.perform(get("/api/v1/articles")).andExpect(jsonPath("$.data.total").value(2));
@@ -327,29 +221,6 @@ class RegressionIntegrationTest {
     }
 
     @Test
-    void noteFullTextRevisionsAndTrashPreserveOwnershipAndContent() throws Exception {
-        long owner=db.queryForObject("SELECT id FROM user WHERE username='admin'",Long.class);
-        db.update("INSERT INTO note(id,user_id,title,content,folder) VALUES(1,?,'Original','unloaded needle','Java')",owner);
-        db.update("INSERT INTO note(id,user_id,title,content) VALUES(2,999,'Other','needle')");
-        String token=login("original123");
-        mvc.perform(get("/api/v1/notes").param("q","needle").param("folder","Java").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.data.length()").value(1)).andExpect(jsonPath("$.data[0].content").doesNotExist());
-        mvc.perform(put("/api/v1/notes/1").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Changed\",\"content\":\"new body\"}")).andExpect(jsonPath("$.code").value(200));
-        Long revision=db.queryForObject("SELECT id FROM content_revision WHERE resource_id=1",Long.class);
-        mvc.perform(get("/api/v1/notes/2/revisions").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.code").value(404));
-        mvc.perform(post("/api/v1/notes/1/revisions/"+revision+"/restore").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.code").value(200));
-        assertEquals("unloaded needle",db.queryForObject("SELECT content FROM note WHERE id=1",String.class));
-        mvc.perform(delete("/api/v1/notes/1").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.code").value(200));
-        mvc.perform(get("/api/v1/notes/1").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.code").value(404));
-        mvc.perform(get("/api/v1/notes/trash").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.data.length()").value(1));
-        mvc.perform(post("/api/v1/notes/2/restore").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.code").value(404));
-        mvc.perform(post("/api/v1/notes/1/restore").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.code").value(200));
-        assertEquals("unloaded needle",db.queryForObject("SELECT content FROM note WHERE id=1",String.class));
-        mvc.perform(delete("/api/v1/notes/1").header("Authorization","Bearer "+token));
-        mvc.perform(delete("/api/v1/notes/1/permanent").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.code").value(200));
-        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM content_revision WHERE resource_id=1",Integer.class));
-    }
-
-    @Test
     void articleHistoryRestoresContentAsDraft() throws Exception {
         var dto=new com.xiaolai.blog.dto.ArticleDTO(); dto.setTitle("Before"); dto.setContentMd("Original body"); dto.setStatus(1);
         var article=articles.create(dto); dto.setTitle("After"); dto.setContentMd("New body"); articles.update(article.getId(),dto);
@@ -357,60 +228,6 @@ class RegressionIntegrationTest {
         mvc.perform(post("/api/v1/admin/articles/"+article.getId()+"/revisions/"+revision+"/restore").header("Authorization","Bearer "+login("original123"))).andExpect(jsonPath("$.data.status").value(0)).andExpect(jsonPath("$.data.contentMd").value("Original body"));
         mvc.perform(get("/api/v1/articles/"+article.getSlug())).andExpect(jsonPath("$.code").value(404));
         assertEquals(2,db.queryForObject("SELECT COUNT(*) FROM content_revision WHERE kind='article'",Integer.class));
-    }
-
-    @Test
-    void regularAccountCanChangeOwnPasswordAndStudyPlansAreIsolated() throws Exception {
-        String token=login("original123"); db.update("UPDATE user SET role='user' WHERE username='admin'");
-        mvc.perform(get("/api/v1/account").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.data.username").value("admin")).andExpect(jsonPath("$.data.password").doesNotExist());
-        String item="{\"title\":\"Read Spring\",\"state\":\"review\",\"sourceUrl\":\"/study\"}";
-        mvc.perform(post("/api/v1/study-items").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(item)).andExpect(jsonPath("$.data.length()").value(1));
-        db.update("INSERT INTO study_item(user_id,title,state) VALUES(999,'Private','todo')");
-        mvc.perform(get("/api/v1/study-items").header("Authorization","Bearer "+token)).andExpect(jsonPath("$.data.length()").value(1));
-        Long other=db.queryForObject("SELECT id FROM study_item WHERE user_id=999",Long.class);
-        mvc.perform(delete("/api/v1/study-items/"+other).header("Authorization","Bearer "+token)).andExpect(jsonPath("$.code").value(404));
-        mvc.perform(post("/api/v1/study-items").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"X\",\"state\":\"todo\",\"noteId\":999}")).andExpect(jsonPath("$.code").value(422));
-        mvc.perform(put("/api/v1/account/password").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{\"oldPassword\":\"original123\",\"newPassword\":\"replacement123\"}")).andExpect(jsonPath("$.code").value(200));
-        mvc.perform(get("/api/v1/account").header("Authorization","Bearer "+token)).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void recoveryTokensExpireAreSingleUseAndRequireVerifiedAddress() throws Exception {
-        long owner=db.queryForObject("SELECT id FROM user WHERE username='admin'",Long.class);
-        String token="a".repeat(64), hash=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        db.update("INSERT INTO account_token(token_hash,user_id,purpose,email,expires_at) VALUES(?,?,'verify','test@example.com',?)",hash,owner,java.time.LocalDateTime.now().plusMinutes(30));
-        mvc.perform(post("/api/v1/auth/email/verify").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(java.util.Map.of("token",token)))).andExpect(jsonPath("$.code").value(200));
-        mvc.perform(post("/api/v1/auth/email/verify").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(java.util.Map.of("token",token)))).andExpect(jsonPath("$.code").value(422));
-        String old=login("original123");
-        db.update("INSERT INTO account_token(token_hash,user_id,purpose,email,expires_at) VALUES(?,?,'reset','test@example.com',?)",hash,owner,java.time.LocalDateTime.now().minusMinutes(1));
-        String body=json.writeValueAsString(java.util.Map.of("token",token,"password","replacement123"));
-        mvc.perform(post("/api/v1/auth/password/confirm").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(jsonPath("$.code").value(422));
-        db.update("UPDATE account_token SET expires_at=?",java.time.LocalDateTime.now().plusMinutes(30));
-        mvc.perform(post("/api/v1/auth/password/confirm").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(jsonPath("$.code").value(200));
-        mvc.perform(get("/api/v1/account").header("Authorization","Bearer "+old)).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/v1/auth/password/confirm").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(jsonPath("$.code").value(422));
-        login("replacement123");
-    }
-
-    @Test
-    void emailWorkflowHashesTokensAndRollsBackFailedDelivery() throws Exception {
-        org.mockito.Mockito.reset(mail);
-        String auth=login("original123");
-        mvc.perform(post("/api/v1/account/email").header("Authorization","Bearer "+auth).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"reader@example.com\"}")).andExpect(jsonPath("$.code").value(200));
-        var sent=org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
-        org.mockito.Mockito.verify(mail).send(sent.capture());
-        String raw=sent.getValue().getText().split("verify=")[1].substring(0,64);
-        String stored=db.queryForObject("SELECT token_hash FROM account_token",String.class);
-        assertNotEquals(raw,stored);
-        mvc.perform(post("/api/v1/auth/email/verify").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(java.util.Map.of("token",raw)))).andExpect(jsonPath("$.code").value(200));
-        assertEquals("reader@example.com",db.queryForObject("SELECT email FROM account_email",String.class));
-        org.mockito.Mockito.reset(mail);
-        mvc.perform(post("/api/v1/auth/password/reset").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"does-not-exist\"}")).andExpect(jsonPath("$.code").value(200));
-        org.mockito.Mockito.verifyNoInteractions(mail);
-        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("test offline")).when(mail).send(org.mockito.ArgumentMatchers.any(org.springframework.mail.SimpleMailMessage.class));
-        mvc.perform(post("/api/v1/auth/password/reset").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"admin\"}")).andExpect(jsonPath("$.code").value(503));
-        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM account_token",Integer.class));
-        org.mockito.Mockito.reset(mail);
     }
 
 }

@@ -4,7 +4,7 @@
     class="lp-root"
     :class="{ 'lp-paused': paused, 'lp-drift-on': drift && !reducedMotion }"
   >
-    <div v-show="!hiddenForOffscreen" class="lp-drift">
+    <div v-show="!hiddenForOffscreen" class="lp-drift" inert>
       <iframe
         v-if="active"
         ref="iframeEl"
@@ -17,11 +17,12 @@
       ></iframe>
     </div>
     <div v-if="active && !loaded" class="lp-skeleton" aria-hidden="true"></div>
+    <div class="lp-shield" aria-hidden="true"></div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -56,6 +57,12 @@ const rootEl = ref<HTMLElement | null>(null)
 const iframeEl = ref<HTMLIFrameElement | null>(null)
 const scale = ref(0.5)
 const loaded = ref(false)
+watch(
+  () => props.active,
+  (active) => {
+    if (!active) loaded.value = false
+  },
+)
 // 离屏时隐藏 iframe：不渲染的 iframe 里 rAF/WebGL 会停掉，省 GPU
 const hiddenForOffscreen = ref(false)
 
@@ -262,6 +269,8 @@ onBeforeUnmount(() => {
 .lp-drift {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* 缓慢漂移（Ken Burns）：静态页面也有细微的生命感 */
@@ -292,13 +301,14 @@ onBeforeUnmount(() => {
   pointer-events: none;
   transform: scale(var(--s, 0.5));
   transform-origin: 0 0;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
-/* 悬停（paused 由父级传入）时轻微放大，0.7s 丝滑缓动 */
-.lp-root.lp-paused .lp-iframe {
-  transform: scale(calc(var(--s, 0.5) * 1.03));
+.lp-shield {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: transparent;
 }
 
 .lp-skeleton {

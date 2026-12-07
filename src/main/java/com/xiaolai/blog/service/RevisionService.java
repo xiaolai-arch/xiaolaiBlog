@@ -22,7 +22,6 @@ public class RevisionService {
 
     public void purge(String kind, long id, long owner) {
         db.update("DELETE FROM content_revision WHERE kind=? AND resource_id=? AND owner_id=?", kind, id, owner);
-        if (kind.equals("note")) db.update("UPDATE study_item SET note_id=NULL WHERE note_id=? AND user_id=?", id, owner);
     }
 
     public List<Map<String, Object>> list(String kind, long id, long owner) {
@@ -33,13 +32,5 @@ public class RevisionService {
         var rows = db.queryForList("SELECT id,title,content,metadata,create_time AS createTime FROM content_revision WHERE kind=? AND resource_id=? AND owner_id=? AND id=?", kind, id, owner, revision);
         if (rows.isEmpty()) throw new BlogException(404, "历史版本不存在");
         return rows.getFirst();
-    }
-
-    public long noteStorageBytes(long owner) {
-        Long bytes = db.queryForObject(
-                "SELECT COALESCE(SUM(COALESCE(OCTET_LENGTH(content),0) + COALESCE(OCTET_LENGTH(metadata),0)),0) " +
-                        "FROM content_revision WHERE kind='note' AND owner_id=?",
-                Long.class, owner);
-        return bytes == null ? 0 : bytes;
     }
 }

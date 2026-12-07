@@ -28,14 +28,8 @@ api.interceptors.response.use(
     if (error.response?.status === 401 || error.response?.data?.code === 401) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
-      if (window.location.pathname !== '/login') {
-        if (window.location.pathname.startsWith('/admin')) {
-          if (window.location.pathname !== '/admin/login') {
-            window.location.href = '/admin/login'
-          }
-        } else {
-          window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname)
-        }
+      if (window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin/login') {
+        window.location.href = '/admin/login'
       }
     }
     return Promise.reject(error)
@@ -134,25 +128,6 @@ export const siteApi = {
   updateConfig: (data: any) => api.put('/admin/config', data),
 }
 
-export const noteApi = {
-  list: (params?: { q?: string; folder?: string }) => api.get('/notes', { params }),
-  detail: (id: number) => api.get(`/notes/${id}`),
-  create: (data: { title: string; content: string; folder?: string }) => api.post('/notes', data),
-  update: (id: number, data: { title?: string; content?: string; folder?: string }) => api.put(`/notes/${id}`, data),
-  remove: (id: number) => api.delete(`/notes/${id}`),
-  trash: () => api.get('/notes/trash'),
-  restore: (id: number) => api.post(`/notes/${id}/restore`),
-  purge: (id: number) => api.delete(`/notes/${id}/permanent`),
-  revisions: (id: number) => api.get(`/notes/${id}/revisions`),
-  revision: (id: number, rev: number) => api.get(`/notes/${id}/revisions/${rev}`),
-  restoreRevision: (id: number, rev: number) => api.post(`/notes/${id}/revisions/${rev}/restore`),
-}
-
-export const progressApi = {
-  get: (key: string) => api.get(`/progress/${key}`),
-  put: (key: string, value: string) => api.put(`/progress/${key}`, { value }),
-}
-
 export const musicApi = {
   getCurrent: () => api.get('/music/current'),
   getAdminList: () => api.get('/admin/music'),
@@ -179,20 +154,4 @@ export const authApi = {
   login: (data: any) => api.post('/admin/auth/login', data),
   logout: () => api.post('/admin/auth/logout'),
   changePassword: (data: { oldPassword: string; newPassword: string }) => api.put('/admin/profile/password', data),
-}
-export const accountApi = {
-  me: () => api.get('/account'),
-  update: (data: { nickname: string; bio: string }) => api.put('/account', data),
-  password: (data: { oldPassword: string; newPassword: string }) => api.put('/account/password', data),
-  email: (email: string) => api.post('/account/email', { email }),
-  recovery: () => api.get('/auth/recovery'),
-  reset: (username: string) => api.post('/auth/password/reset', { username }),
-  confirm: (token: string, password: string) => api.post('/auth/password/confirm', { token, password }),
-  verify: (token: string) => api.post('/auth/email/verify', { token }),
-}
-export const studyApi = {
-  list: () => api.get('/study-items'),
-  create: (item: any) => api.post('/study-items', item),
-  update: (id: number, item: any) => api.put(`/study-items/${id}`, item),
-  remove: (id: number) => api.delete(`/study-items/${id}`),
 }

@@ -1,17 +1,31 @@
 <template>
-  <div class="archives-page">
-    <div class="container">
-      <h1 class="page-title">归档 <span>{{ count }} 篇</span></h1>
-      <div v-if="loading" class="loading">加载中...</div>
-      <div v-else class="archive-list">
-        <div v-for="(articles, ym) in archives" :key="ym" class="archive-month">
-          <h2 class="month-title">{{ ym }} <span>{{ articles.length }}</span></h2>
-          <div v-for="article in articles" :key="article.id" class="archive-item">
-            <span class="archive-date">{{ formatDate(article.createTime) }}</span>
-            <router-link :to="`/articles/${article.slug}`" class="archive-title">{{ article.title }}</router-link>
-          </div>
-        </div>
+  <div class="archives-page apple-container-narrow">
+    <header class="apple-page-head archives-head">
+      <div class="head-row">
+        <h1>归档</h1>
+        <span class="count-pill">共 {{ count }} 篇</span>
       </div>
+      <p>按时间线整理的全部公开文章。</p>
+    </header>
+
+    <div v-if="loading" class="apple-state-card">加载中...</div>
+    <div v-else-if="!count" class="apple-state-card">暂无已发布的文章。</div>
+    <div v-else class="archive-groups">
+      <section v-for="(articles, ym) in archives" :key="ym" class="apple-card archive-month">
+        <div class="month-head">
+          <h2>{{ ym }}</h2>
+          <span class="month-count">{{ articles.length }} 篇</span>
+        </div>
+        <ul class="archive-list">
+          <li v-for="article in articles" :key="article.id" class="archive-row">
+            <router-link :to="`/articles/${article.slug}`" class="archive-link">
+              <span class="archive-date">{{ formatDate(article.createTime) }}</span>
+              <span class="archive-title">{{ article.title }}</span>
+              <span class="archive-chevron" aria-hidden="true">›</span>
+            </router-link>
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>
@@ -39,13 +53,108 @@ function formatDate(d: string) { return dayjs(d).format('MM-DD') }
 </script>
 
 <style scoped>
-.page-title { font-size: 28px; padding: 40px 0 8px; }
-.page-title span, .month-title span { font-size: 14px; color: var(--text-muted); font-weight: 500; margin-left: 8px; }
-.archive-list { border-left: 2px solid var(--border-color); margin: 24px 0 40px 8px; padding-left: 20px; }
-.month-title { font-size: 18px; margin: 28px 0 8px; color: var(--accent-color); }
-.archive-item { display: flex; align-items: center; gap: 16px; padding: 10px 0; }
-.archive-date { font-size: 14px; color: var(--text-muted); min-width: 40px; }
-.archive-title { color: var(--text-primary); font-size: 15px; }
-.archive-title:hover { color: var(--accent-color); }
-.loading { text-align: center; padding: 80px; color: var(--text-muted); }
+.head-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.count-pill {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  padding: 5px 14px;
+  border-radius: 999px;
+  box-shadow: var(--apple-shadow-rest);
+}
+
+.archive-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.archive-month {
+  padding: 28px 32px;
+}
+
+.month-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 6px;
+}
+
+.month-head h2 {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-count {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.archive-list {
+  list-style: none;
+}
+
+.archive-row + .archive-row {
+  border-top: 1px solid var(--border-color);
+}
+
+.archive-link {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 4px;
+  color: var(--text-primary);
+  transition: color 300ms var(--apple-ease), transform 300ms var(--apple-ease);
+}
+
+.archive-link:hover {
+  color: var(--accent-color);
+  transform: translateX(3px);
+}
+
+.archive-date {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 46px;
+  flex-shrink: 0;
+}
+
+.archive-title {
+  flex: 1;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.archive-chevron {
+  font-size: 18px;
+  color: var(--text-muted);
+  transition: color 300ms var(--apple-ease), transform 300ms var(--apple-ease);
+}
+
+.archive-link:hover .archive-chevron {
+  color: var(--accent-color);
+  transform: translateX(2px);
+}
+
+@media (max-width: 768px) {
+  .archive-month {
+    padding: 22px 20px;
+  }
+
+  .archive-link {
+    gap: 12px;
+  }
+}
 </style>

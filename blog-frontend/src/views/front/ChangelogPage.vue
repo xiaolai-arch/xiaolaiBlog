@@ -1,23 +1,20 @@
 <template>
-  <div class="changelog-page">
-    <div class="container-narrow">
-      <header class="cl-head">
-        <div class="orb orb-lavender"></div>
-        <h1>更新日志</h1>
-        <p>这个网站也是我的一个作品 —— 每次改版都记录在这里。</p>
-      </header>
+  <div class="changelog-page apple-container-narrow">
+    <header class="apple-page-head">
+      <h1>更新日志</h1>
+      <p>这个网站也是我的一个作品 —— 每次改版都记录在这里。</p>
+    </header>
 
-      <div class="timeline">
-        <section v-for="entry in entries" :key="entry.date" class="entry">
-          <div class="entry-head">
-            <span class="entry-date">{{ entry.date }}</span>
-            <span v-if="entry.tag" class="entry-tag" :class="entry.tagClass">{{ entry.tag }}</span>
-          </div>
-          <ul class="entry-list">
-            <li v-for="item in entry.items" :key="item">{{ item }}</li>
-          </ul>
-        </section>
-      </div>
+    <div class="timeline">
+      <section v-for="entry in entries" :key="entry.date + entry.tag" class="apple-card entry">
+        <div class="entry-head">
+          <span class="entry-date">{{ entry.date }}</span>
+          <span v-if="entry.tag" class="entry-tag" :class="entry.tagClass">{{ entry.tag }}</span>
+        </div>
+        <ul class="entry-list">
+          <li v-for="item in entry.items" :key="item">{{ item }}</li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>
@@ -78,67 +75,14 @@ const entries = [
 </script>
 
 <style scoped>
-.container-narrow {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
-.cl-head {
-  position: relative;
-  padding: 72px 0 40px;
-  overflow: hidden;
-}
-
-.cl-head h1 {
-  font-family: var(--font-display);
-  font-size: clamp(34px, 5vw, 44px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  margin-bottom: 10px;
-}
-
-.cl-head p {
-  color: var(--text-secondary);
-  font-size: 15px;
-}
-
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-.orb-lavender {
-  width: 240px;
-  height: 240px;
-  background: #e4deff;
-  top: -160px;
-  right: 0;
-}
-
-.cl-head h1,
-.cl-head p {
-  position: relative;
-  z-index: 1;
-}
-
-[data-theme='dark'] .orb {
-  opacity: 0.22;
-}
-
 .timeline {
-  padding-bottom: 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .entry {
-  background: var(--card-bg);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-  padding: 26px 28px;
-  margin-bottom: 18px;
+  padding: 28px 32px;
 }
 
 .entry-head {
@@ -149,28 +93,35 @@ const entries = [
 }
 
 .entry-date {
-  font-family: 'DM Mono', 'JetBrains Mono', Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .entry-tag {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 500;
   padding: 3px 10px;
   border-radius: 999px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
 }
 
-.tag-red { background: var(--tint-peach); color: #c05640; }
-.tag-blue { background: var(--tint-sky); color: #3d6fb5; }
-.tag-green { background: var(--tint-mint); color: #2f8a63; }
-.tag-purple { background: var(--tint-lavender); color: #6c5ce7; }
+.tag-blue,
+.tag-purple {
+  background: rgba(0, 113, 227, 0.1);
+  color: var(--accent-color);
+}
 
-[data-theme='dark'] .tag-red { color: #f0a48f; }
-[data-theme='dark'] .tag-blue { color: #8db6e8; }
-[data-theme='dark'] .tag-green { color: #7fc9a6; }
-[data-theme='dark'] .tag-purple { color: #b3a7ff; }
+.tag-green {
+  background: rgba(52, 199, 89, 0.14);
+  color: #1f7a38;
+}
+
+.apple-surface[data-theme='dark'] .tag-green {
+  color: #34c759;
+}
 
 .entry-list {
   list-style: none;
@@ -180,18 +131,24 @@ const entries = [
 }
 
 .entry-list li {
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 14.5px;
+  line-height: 1.65;
   color: var(--text-secondary);
-  padding-left: 18px;
+  padding-left: 16px;
   position: relative;
 }
 
 .entry-list li::before {
   content: '·';
   position: absolute;
-  left: 4px;
+  left: 2px;
   color: var(--accent-color);
   font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .entry {
+    padding: 22px 20px;
+  }
 }
 </style>

@@ -35,7 +35,6 @@ public class SecurityConfig {
                 response.getWriter().write("{\"code\":401,\"message\":\"请重新登录\"}");
             }))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/auth/**").permitAll()
                 .requestMatchers("/api/v1/admin/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/articles/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
@@ -43,9 +42,6 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/comments/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/comments/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/notes/**").authenticated()
-                .requestMatchers("/api/v1/progress/**").authenticated()
-                .requestMatchers("/api/v1/account/**", "/api/v1/study-items/**").authenticated()
                 .requestMatchers("/api-docs/**", "/swagger-ui/**").permitAll()
                 .anyRequest().permitAll()
             )

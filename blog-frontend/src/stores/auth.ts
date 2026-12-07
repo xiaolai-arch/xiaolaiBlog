@@ -26,20 +26,6 @@ export const useAuthStore = defineStore('auth', () => {
     return false
   }
 
-  /** 访客注册：即注即登，角色固定 user */
-  async function register(username: string, password: string, nickname?: string) {
-    const res = await axios.post('/api/v1/auth/register', {
-      username,
-      password,
-      nickname: nickname || undefined,
-    })
-    if (res.data.code === 200) {
-      persist(res.data.data.token, res.data.data.user)
-      return true
-    }
-    throw new Error(res.data.message || '注册失败')
-  }
-
   async function logout() {
     const currentToken = token.value
     const request = currentToken ? axios.post('/api/v1/admin/auth/logout', {}, {
@@ -53,5 +39,5 @@ export const useAuthStore = defineStore('auth', () => {
     await request
   }
 
-  return { token, user, isLoggedIn, isAdmin, login, register, logout }
+  return { token, user, isLoggedIn, isAdmin, login, logout }
 })

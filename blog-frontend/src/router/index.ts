@@ -16,15 +16,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'search', name: 'Search', component: () => import('@/views/front/SearchPage.vue') },
       { path: 'gallery', name: 'Gallery', component: () => import('@/views/front/GalleryPage.vue') },
       { path: 'projects', name: 'Projects', component: () => import('@/views/front/ProjectsPage.vue') },
-      { path: 'tools', name: 'Tools', component: () => import('@/views/front/ToolsPage.vue') },
-      { path: 'tools/markdown', name: 'ToolMarkdown', component: () => import('@/views/front/MarkdownToolPage.vue') },
-      { path: 'leetcode', name: 'LeetCode', component: () => import('@/views/front/LeetCodePage.vue') },
-      { path: 'cet4', name: 'CET4', component: () => import('@/views/front/CET4Page.vue') },
-      { path: 'agent', name: 'AgentSprint', component: () => import('@/views/front/AgentSprintPage.vue') },
       { path: 'series', component: () => import('@/views/front/SeriesPage.vue') },
-      { path: 'account', component: () => import('@/views/front/AccountPage.vue'), meta: { requiresAuth: true } },
-      { path: 'study/review', component: () => import('@/views/front/ReviewPage.vue'), meta: { requiresAuth: true } },
-      { path: 'study', name: 'Study', component: () => import('@/views/front/StudyPage.vue') },
       { path: 'about', name: 'About', component: () => import('@/views/front/AboutPage.vue') },
       { path: 'changelog', name: 'Changelog', component: () => import('@/views/front/ChangelogPage.vue') },
       { path: 'toys/sketchbook', name: 'ToySketchbook', component: () => import('@/views/front/toys/SketchbookPage.vue') },
@@ -56,11 +48,6 @@ const routes: RouteRecordRaw[] = [
     alias: '/project/polaroid',
     name: 'ToyPolaroid',
     component: () => import('@/views/front/toys/PolaroidStudioPage.vue'),
-  },
-  {
-    path: '/login',
-    name: 'Auth',
-    component: () => import('@/views/AuthPage.vue'),
   },
   {
     path: '/admin',
@@ -97,14 +84,8 @@ router.beforeEach((to, _from, next) => {
   } catch (_) {}
 
   if (to.meta.requiresAuth) {
-    // 管理后台：需要管理员角色；前台工具页：登录即可
-    if (to.path.startsWith('/admin')) {
-      if (!token || user?.role !== 'admin') {
-        next({ name: 'AdminLogin' })
-        return
-      }
-    } else if (!token) {
-      next({ path: '/login', query: { redirect: to.fullPath } })
+    if (!token || user?.role !== 'admin') {
+      next({ name: 'AdminLogin' })
       return
     }
   }

@@ -6,10 +6,6 @@
     aria-label="进入胶片图集页"
     tabindex="0"
     @keydown.enter="enter"
-    @mouseenter="activate"
-    @mouseleave="deactivate"
-    @focusin="activate"
-    @focusout="onFocusOut"
   >
     <!-- 媒体区即真正的 /film 页实时缩微预览：所见即所得，与点进去的页面一模一样 -->
     <div class="stage">
@@ -17,7 +13,6 @@
         :active="ready"
         src="/film"
         title="胶片图集实时预览"
-        :paused="hovered"
         :preview-w="1280"
         :preview-h="800"
         :scroll-speed="98"
@@ -29,26 +24,30 @@
         <span>我的图集</span>
         <span class="tp-year"> • {{ count }} 张</span>
       </p>
-      <span class="caption-more">进入图集 →</span>
+      <span class="caption-more">进入图集</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import LivePreview from '@/components/LivePreview.vue'
 
 const router = useRouter()
 const count = ref(0)
 const ready = ref(false)
-const hovered = ref(false)
+let rafId: number | null = null
 
 function enter() {
   router.push('/film')
 }
 
 onMounted(async () => {
+  rafId = window.requestAnimationFrame(() => {
+    rafId = null
+    ready.value = true
+  })
   try {
     const res = await fetch('/api/v1/gallery/images?page=1&size=1')
     const body = await res.json()
@@ -56,20 +55,9 @@ onMounted(async () => {
   } catch (_) {}
 })
 
-function activate() {
-  ready.value = true
-  hovered.value = true
-}
-
-function deactivate() {
-  ready.value = false
-  hovered.value = false
-}
-
-function onFocusOut(event: FocusEvent) {
-  if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return
-  deactivate()
-}
+onBeforeUnmount(() => {
+  if (rafId !== null) window.cancelAnimationFrame(rafId)
+})
 </script>
 
 <style scoped>

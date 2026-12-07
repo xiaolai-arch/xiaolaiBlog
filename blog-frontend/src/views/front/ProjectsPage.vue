@@ -1,65 +1,62 @@
 <template>
-  <div class="projects-page">
-    <div class="container">
-      <header class="page-head">
-        <div>
-          <h1>我的项目</h1>
-          <p>
-            学习路上写过的一些东西，
-            <a v-if="user" :href="user.html_url" target="_blank" rel="noopener">@{{ user.login }}</a>
-            的源码都在 GitHub 上。
-          </p>
-        </div>
-        <div class="head-stats" v-if="projects.length">
-          <span><strong>{{ projects.length }}</strong> 个项目</span>
-          <span><strong>{{ languages.length }}</strong> 种语言</span>
-        </div>
-      </header>
+  <div class="projects-page apple-container">
+    <header class="apple-page-head page-head">
+      <div>
+        <h1>我的项目</h1>
+        <p>
+          学习路上写过的一些东西，
+          <a v-if="user" :href="user.html_url" target="_blank" rel="noopener">@{{ user.login }}</a>
+          的源码都在 GitHub 上。
+        </p>
+      </div>
+      <div class="head-stats" v-if="projects.length">
+        <span><strong>{{ projects.length }}</strong> 个项目</span>
+        <span><strong>{{ languages.length }}</strong> 种语言</span>
+      </div>
+    </header>
 
-      <div v-if="loading" class="loading">加载中...</div>
-      <template v-else>
-        <div class="proj-grid">
-          <article
-            v-for="p in projects"
-            :key="p.name"
-            class="repo-card"
-            :class="{ featured: p.featured }"
-          >
-            <div class="repo-head">
-              <a class="repo-name" :href="p.url" target="_blank" rel="noopener">
-                {{ p.name }}<span class="ext">↗</span>
-              </a>
-              <span v-if="p.badge" class="repo-badge">{{ p.badge }}</span>
-              <span v-if="p.category" class="repo-cat">{{ p.category }}</span>
-            </div>
+    <div v-if="loading" class="apple-state-card">加载中...</div>
+    <template v-else>
+      <div class="proj-grid">
+        <article
+          v-for="p in projects"
+          :key="p.name"
+          class="apple-card apple-card-interactive repo-card"
+        >
+          <div class="repo-head">
+            <a class="repo-name" :href="p.url" target="_blank" rel="noopener">
+              {{ p.name }}<span class="ext">↗</span>
+            </a>
+            <span v-if="p.badge" class="repo-badge">{{ p.badge }}</span>
+            <span v-if="p.category" class="repo-cat">{{ p.category }}</span>
+          </div>
 
-            <p class="repo-desc">{{ p.desc }}</p>
+          <p class="repo-desc">{{ p.desc }}</p>
 
-            <ul v-if="p.highlights && p.highlights.length" class="repo-highlights">
-              <li v-for="(h, i) in p.highlights" :key="i">{{ h }}</li>
-            </ul>
+          <ul v-if="p.highlights && p.highlights.length" class="repo-highlights">
+            <li v-for="(h, i) in p.highlights" :key="i">{{ h }}</li>
+          </ul>
 
-            <div v-if="p.tags && p.tags.length" class="repo-tags">
-              <span v-for="(t, i) in p.tags" :key="i" class="repo-tag">{{ t }}</span>
-            </div>
+          <div v-if="p.tags && p.tags.length" class="repo-tags">
+            <span v-for="(t, i) in p.tags" :key="i" class="repo-tag">{{ t }}</span>
+          </div>
 
-            <div class="repo-foot">
-              <span class="lang">
-                <i :style="{ background: langColor(p.language) }"></i>{{ p.language || '其他' }}
-              </span>
-              <span v-if="p.stars" class="stars">★ {{ p.stars }}</span>
-              <span class="repo-updated">更新于 {{ p.pushedAt }}</span>
-              <a class="repo-github" :href="p.url" target="_blank" rel="noopener">GitHub ↗</a>
-            </div>
-          </article>
-        </div>
+          <div class="repo-foot">
+            <span class="lang">
+              <i :style="{ background: langColor(p.language) }"></i>{{ p.language || '其他' }}
+            </span>
+            <span v-if="p.stars" class="stars">★ {{ p.stars }}</span>
+            <span class="repo-updated">更新于 {{ p.pushedAt }}</span>
+            <a class="repo-github" :href="p.url" target="_blank" rel="noopener">GitHub ›</a>
+          </div>
+        </article>
+      </div>
 
-        <footer class="note">
-          语言 / 更新时间为 GitHub API 数据（{{ updatedAt }} 抓取），项目介绍为手动整理。
-          <a v-if="user" :href="user.html_url" target="_blank" rel="noopener">去 GitHub 看全部仓库 →</a>
-        </footer>
-      </template>
-    </div>
+      <footer class="note">
+        语言 / 更新时间为 GitHub API 数据（{{ updatedAt }} 抓取），项目介绍为手动整理。
+        <a v-if="user" :href="user.html_url" target="_blank" rel="noopener">去 GitHub 看全部仓库 ›</a>
+      </footer>
+    </template>
   </div>
 </template>
 
@@ -126,59 +123,33 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: flex-end;
   gap: 24px;
-  padding: 36px 0 24px;
-}
-
-.page-head h1 {
-  font-size: 28px;
-  margin-bottom: 8px;
-}
-
-.page-head p {
-  color: var(--text-secondary);
-  font-size: 14px;
 }
 
 .head-stats {
   flex: none;
   display: flex;
   gap: 18px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--text-muted);
 }
 
 .head-stats strong {
-  color: var(--accent-color);
-  font-size: 18px;
-  margin-right: 2px;
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 600;
+  margin-right: 3px;
 }
 
 .proj-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 16px;
-  padding-bottom: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
 }
 
 .repo-card {
   display: flex;
   flex-direction: column;
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-  padding: 20px 22px;
-  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-}
-
-.repo-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-hover);
-  border-color: var(--accent-color);
-}
-
-.repo-card.featured {
-  border-left: 4px solid var(--accent-color);
+  padding: 28px 32px;
 }
 
 .repo-head {
@@ -186,12 +157,12 @@ onMounted(async () => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .repo-name {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -206,38 +177,38 @@ onMounted(async () => {
 }
 
 .repo-badge {
-  font-size: 11px;
-  font-weight: 600;
-  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #ffffff;
   background: var(--accent-color);
-  border-radius: 4px;
-  padding: 2px 8px;
+  border-radius: 999px;
+  padding: 2px 10px;
 }
 
 .repo-cat {
-  font-size: 11px;
-  color: var(--accent-color);
-  background: var(--bg-secondary);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
   border-radius: 999px;
   padding: 2px 10px;
 }
 
 .repo-desc {
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--text-secondary);
-  line-height: 1.7;
-  margin-bottom: 10px;
+  line-height: 1.65;
+  margin-bottom: 12px;
 }
 
 .repo-highlights {
   list-style: none;
   padding: 0;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
 }
 
 .repo-highlights li {
   position: relative;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
   line-height: 1.7;
   padding-left: 16px;
@@ -247,7 +218,7 @@ onMounted(async () => {
   content: '✓';
   position: absolute;
   left: 0;
-  color: #06a35f;
+  color: #34c759;
   font-size: 11px;
 }
 
@@ -255,14 +226,14 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .repo-tag {
-  font-size: 11px;
-  padding: 2px 9px;
-  border-radius: 4px;
-  background: var(--bg-secondary);
+  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-primary);
   color: var(--text-secondary);
 }
 
@@ -272,9 +243,9 @@ onMounted(async () => {
   gap: 14px;
   flex-wrap: wrap;
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px solid var(--border-color);
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 
@@ -285,8 +256,8 @@ onMounted(async () => {
 }
 
 .lang i {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   display: inline-block;
 }
@@ -305,22 +276,15 @@ onMounted(async () => {
 }
 
 .note {
-  margin-top: 18px;
-  font-size: 12px;
+  margin-top: 28px;
+  font-size: 13px;
   color: var(--text-muted);
-  line-height: 1.8;
-  border-top: 1px solid var(--border-color);
-  padding: 14px 0 40px;
+  line-height: 1.7;
+  padding: 16px 4px 0;
 }
 
 .note a {
   margin-left: 6px;
-}
-
-.loading {
-  text-align: center;
-  padding: 60px;
-  color: var(--text-muted);
 }
 
 @media (max-width: 760px) {
@@ -332,6 +296,11 @@ onMounted(async () => {
 
   .proj-grid {
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .repo-card {
+    padding: 22px 20px;
   }
 }
 </style>

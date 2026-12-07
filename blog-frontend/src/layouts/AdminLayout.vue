@@ -27,7 +27,7 @@
               <button class="account-button rounded-full font-medium transition-all duration-300" aria-label="账号菜单">
                 <span class="account-avatar">{{ userName.slice(0, 1) }}</span><span class="account-name">{{ userName }}</span><el-icon><ArrowDown /></el-icon>
               </button>
-              <template #dropdown><el-dropdown-menu><el-dropdown-item command="account">账号设置</el-dropdown-item><el-dropdown-item command="logout" divided>退出登录</el-dropdown-item></el-dropdown-menu></template>
+              <template #dropdown><el-dropdown-menu><el-dropdown-item command="settings">站点设置</el-dropdown-item><el-dropdown-item command="logout" divided>退出登录</el-dropdown-item></el-dropdown-menu></template>
             </el-dropdown>
           </div>
         </header>
@@ -55,5 +55,5 @@ const pageName = computed(() => pageNames[String(route.path.split('/')[2])] || '
 watch(() => route.fullPath, () => { mobileOpen.value = false })
 onMounted(() => document.body.classList.add('admin-surface'))
 onBeforeUnmount(() => document.body.classList.remove('admin-surface'))
-async function accountCommand(command: string) { if (command === 'logout') { await auth.logout(); await router.replace('/admin/login') } else await router.push('/account') }
+async function accountCommand(command: string) { if (command === 'logout') { await auth.logout(); await router.replace('/admin/login') } else await router.push('/admin/settings') }
 </script>

@@ -12,11 +12,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -102,7 +98,7 @@ public class GithubActivityController {
     }
 
     private void saveDisk(String key, List<DayData> days) {
-        if (!key.equals("xiaolai-arch") && !key.equals("leetcode-elo9uent-turing29l")) return;
+        if (!key.equals("xiaolai-arch")) return;
         try {
             StringBuilder sb = new StringBuilder("[");
             for (int i = 0; i < days.size(); i++) {
@@ -118,7 +114,7 @@ public class GithubActivityController {
     }
 
     private List<DayData> loadDisk(String key) {
-        if (!key.equals("xiaolai-arch") && !key.equals("leetcode-elo9uent-turing29l")) return List.of();
+        if (!key.equals("xiaolai-arch")) return List.of();
         try {
             String s = java.nio.file.Files.readString(diskFile(key));
             List<DayData> days = new ArrayList<>();
@@ -166,78 +162,5 @@ public class GithubActivityController {
             }
         }
         return new ArrayList<>(byDate.values());
-    }
-
-    static int levelOf(int count) {
-        if (count <= 0) return 0;
-        if (count <= 2) return 1;
-        if (count <= 4) return 2;
-        if (count <= 7) return 3;
-        return 4;
-    }
-
-    /**
-     * 力扣活跃度（真实提交记录）：调 leetcode.cn 的 noj-go GraphQL 接口
-     * userCalendar(userSlug, year) 拿官方 submissionCalendar（时间戳→次数），
-     * 按亚洲/上海时区折算日期，合并当前年与上一年；接口失败时仅返回同一公开账号的缓存。
-     */
-    @GetMapping("/leetcode")
-    public Result<List<DayData>> leetcode(
-            @RequestParam(value = "user", defaultValue = "elo9uent-turing29l") String user) {
-        if (!validUser(user)) return Result.badRequest("Invalid user");
-        String diskKey = "leetcode-" + user;
-        return cache.get("leetcode:" + user, () -> loadDisk(diskKey), () -> {
-            List<DayData> days = fetchLeetcode(user);
-            saveDisk(diskKey, days);
-            return days;
-        });
-    }
-
-    private List<DayData> fetchLeetcode(String slug) {
-        int year = LocalDate.now().getYear();
-        ZoneId cn = ZoneId.of("Asia/Shanghai");
-
-        Map<String, Integer> perDay = new HashMap<>();
-        int successfulYears = 0;
-        for (int y : new int[]{year, year - 1}) {
-            try {
-                String payload = "{\"query\":\"query userProfileCalendar($userSlug: String!, $year: Int) { "
-                        + "userCalendar(userSlug: $userSlug, year: $year) { streak totalActiveDays submissionCalendar activeYears } }\","
-                        + "\"variables\":{\"userSlug\":\"" + slug + "\",\"year\":" + y + "}}";
-                HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create("https://leetcode.cn/graphql/noj-go/"))
-                        .header("Content-Type", "application/json")
-                        .header("Referer", "https://leetcode.cn/u/" + slug + "/")
-                        .timeout(Duration.ofSeconds(8))
-                        .POST(HttpRequest.BodyPublishers.ofString(payload))
-                        .build();
-                HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
-                if (resp.statusCode() != 200) throw new IllegalStateException("lc HTTP " + resp.statusCode());
-
-                Matcher cal = Pattern.compile("\"submissionCalendar\":\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(resp.body());
-                if (!cal.find()) throw new IllegalStateException("no submissionCalendar");
-                String calJson = cal.group(1).replace("\\\"", "\"").replace("\\\\", "\\");
-                Matcher kv = Pattern.compile("\"(\\d{10})\":(\\d+)").matcher(calJson);
-                while (kv.find()) {
-                    String date = LocalDate.ofInstant(Instant.ofEpochSecond(Long.parseLong(kv.group(1))), cn).toString();
-                    int n = Integer.parseInt(kv.group(2));
-                    if (n > 0) perDay.merge(date, n, Math::max);
-                }
-                successfulYears++;
-            } catch (Exception ignored) {}
-        }
-
-        if (successfulYears != 2) throw new IllegalStateException("Incomplete LeetCode calendar");
-
-        LocalDate today = LocalDate.now();
-        LocalDate start = today.minusDays(364);
-        start = start.minusDays(start.getDayOfWeek().getValue() % 7); // 对齐周日
-        List<DayData> days = new ArrayList<>();
-        for (LocalDate d = start; !d.isAfter(today); d = d.plusDays(1)) {
-            String ds = d.toString();
-            int c = perDay.getOrDefault(ds, 0);
-            days.add(new DayData(ds, c, levelOf(c)));
-        }
-        return days;
     }
 }

@@ -1,33 +1,45 @@
 <template>
-  <div class="tag-detail">
-    <div class="container">
-      <h1 class="page-title">Tag: #{{ tag?.name || route.params.slug }}</h1>
+  <div class="tag-detail apple-container-narrow">
+    <header class="apple-page-head">
+      <router-link to="/tags" class="back-link">‹ 全部标签</router-link>
+      <div class="head-row">
+        <h1>#{{ tag?.name || route.params.slug }}</h1>
+        <span v-if="!loading" class="count-pill">{{ total }} 篇</span>
+      </div>
+    </header>
 
-      <div v-if="loading" class="loading">Loading...</div>
-      <template v-else>
-        <article v-for="article in articles" :key="article.id" class="article-card">
+    <div v-if="loading" class="apple-state-card">加载中...</div>
+    <div v-else-if="!articles.length" class="apple-state-card">该标签下暂无公开文章。</div>
+    <template v-else>
+      <div class="article-list">
+        <router-link
+          v-for="article in articles"
+          :key="article.id"
+          :to="`/articles/${article.slug}`"
+          class="apple-card apple-card-interactive article-card-item"
+        >
           <div class="card-meta">
             <span class="date">{{ formatDate(article.createTime) }}</span>
-            <span v-if="article.categoryName">{{ article.categoryName }}</span>
+            <span v-if="article.categoryName" class="cat-pill">{{ article.categoryName }}</span>
           </div>
-          <h2 class="card-title">
-            <router-link :to="`/articles/${article.slug}`">{{ article.title }}</router-link>
-          </h2>
-          <p class="card-summary">{{ article.summary }}</p>
-        </article>
+          <h2 class="card-title">{{ article.title }}</h2>
+          <p v-if="article.summary" class="card-summary">{{ article.summary }}</p>
+          <span class="read-more">阅读全文 ›</span>
+        </router-link>
+      </div>
 
-        <div class="pagination" v-if="total > size">
-          <el-pagination
-            v-model:current-page="page"
-            :page-size="size"
-            :total="total"
-            layout="prev, pager, next"
-            @current-change="onPageChange"
-            background small
-          />
-        </div>
-      </template>
-    </div>
+      <div class="pagination" v-if="total > size">
+        <el-pagination
+          v-model:current-page="page"
+          :page-size="size"
+          :total="total"
+          layout="prev, pager, next"
+          @current-change="onPageChange"
+          background
+          small
+        />
+      </div>
+    </template>
   </div>
 </template>
 
@@ -49,7 +61,8 @@ onMounted(async () => { await loadTag(); await loadArticles() })
 watch(() => route.params.slug, () => { page.value = 1; loadTag(); loadArticles() })
 
 async function loadTag() {
-  try { const res = await tagApi.getList()
+  try {
+    const res = await tagApi.getList()
     if (res.data.code === 200) tag.value = res.data.data.find((t: any) => t.slug === route.params.slug)
   } catch (_) {}
 }
@@ -68,13 +81,92 @@ function formatDate(d: string) { return dayjs(d).format('YYYY-MM-DD') }
 </script>
 
 <style scoped>
-.page-title { font-size: 28px; padding: 40px 0; }
-.card-meta { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
-.card-title { font-size: 20px; margin-bottom: 8px; }
-.card-title a { color: var(--text-primary); }
-.card-title a:hover { color: var(--accent-color); }
-.card-summary { color: var(--text-secondary); font-size: 14px; }
-.pagination { display: flex; justify-content: center; padding: 40px 0; }
-.loading { text-align: center; padding: 80px; color: var(--text-muted); }
-.article-card { padding: 24px; border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 16px; }
+.back-link {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent-color);
+}
+
+.head-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.count-pill {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  padding: 5px 14px;
+  border-radius: 999px;
+  box-shadow: var(--apple-shadow-rest);
+}
+
+.article-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.article-card-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px 32px;
+  color: var(--text-primary);
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cat-pill {
+  font-size: 12px;
+  color: var(--accent-color);
+  background: rgba(0, 113, 227, 0.1);
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+.card-title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.card-summary {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.read-more {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent-color);
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  padding: 36px 0 8px;
+}
+
+@media (max-width: 768px) {
+  .article-card-item {
+    padding: 22px 20px;
+  }
+}
 </style>

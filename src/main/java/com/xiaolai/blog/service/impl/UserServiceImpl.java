@@ -15,10 +15,8 @@ public class UserServiceImpl implements UserService {
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
-    private final org.springframework.jdbc.core.JdbcTemplate db;
 
-    public UserServiceImpl(UserMapper userMapper, PasswordEncoder passwordEncoder, org.springframework.jdbc.core.JdbcTemplate db) {
-        this.db = db;
+    public UserServiceImpl(UserMapper userMapper, PasswordEncoder passwordEncoder) {
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
     }
@@ -60,6 +58,5 @@ public class UserServiceImpl implements UserService {
                 .set(User::getPassword, current.getPassword())
                 .setSql("token_version = token_version + 1")
         );
-        db.update("DELETE FROM account_token WHERE user_id=?", current.getId());
     }
 }

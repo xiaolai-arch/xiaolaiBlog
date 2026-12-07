@@ -1,5 +1,5 @@
 <template>
-  <div class="front-layout" :data-theme="themeStore.isDark ? 'dark' : 'light'">
+  <div class="front-layout" :class="{ 'apple-surface': isAppleInner }" :data-theme="themeStore.isDark ? 'dark' : 'light'">
     <!-- ============ 内页精简头（首页 bare 模式不渲染） ============ -->
     <header v-if="!isBare" class="slim-header">
       <div class="slim-inner">
@@ -15,15 +15,8 @@
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="/series">文章系列</el-dropdown-item>
-                <el-dropdown-item command="/study/review">学习计划与复习</el-dropdown-item>
-                <el-dropdown-item command="/account">账号设置</el-dropdown-item>
-                <el-dropdown-item command="/study">学习</el-dropdown-item>
                 <el-dropdown-item command="/categories">分类</el-dropdown-item>
                 <el-dropdown-item command="/tags">标签</el-dropdown-item>
-                <el-dropdown-item command="/leetcode">刷题</el-dropdown-item>
-                <el-dropdown-item command="/cet4">四级</el-dropdown-item>
-                <el-dropdown-item command="/agent">Agent</el-dropdown-item>
-                <el-dropdown-item command="/tools">工具箱</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -80,7 +73,7 @@
           </div>
 
           <!-- 列 3：导航 -->
-          <nav class="footer-col footer-nav"><a href="/api/v1/rss" target="_blank" rel="noopener">RSS 订阅</a>
+          <nav class="footer-col footer-nav">
             <router-link to="/">Work</router-link>
             <router-link to="/gallery">Art</router-link>
             <router-link to="/about">About</router-link>
@@ -113,26 +106,17 @@
             </div>
           </div>
         </div>
-
-        <!-- 底部行 -->
-        <div class="footer-bottom">
-          <p>
-            <span>Built with Vue 3 &amp; </span>
-            <span class="matcha">一杯好茶</span>
-            <span> · © {{ year }} {{ siteTitle }}</span>
-          </p>
-          <router-link to="/changelog" class="changelog-link">CHANGELOG: {{ changelogDate }}</router-link>
-        </div>
       </div>
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useThemeStore } from '@/stores/theme'
 import { siteApi } from '@/api'
+import '@/assets/styles/apple-front.scss'
 
 const themeStore = useThemeStore()
 const router = useRouter()
@@ -147,14 +131,17 @@ const social = ref<Record<string, string>>({})
 const localTime = ref('')
 const city = ref('中国')
 
-const changelogDate = '10-19-26'
-const year = new Date().getFullYear()
-
 // 首页 bare 模式：页面自带渐变 PageHeader，不渲染精简头
 const isBare = computed(() => route.meta.bare === true)
+// 前台常规内页采用 StyleKit Apple 风格（排除首页与 /toys/sketchbook 创意页）
+const isAppleInner = computed(() => !isBare.value && route.name !== 'ToySketchbook')
+
+watch(isAppleInner, (val) => {
+  document.body.classList.toggle('apple-front-body', val)
+}, { immediate: true })
 
 const moreActive = computed(() =>
-  ['/series', '/account', '/study', '/categories', '/tags', '/leetcode', '/cet4', '/agent', '/tools'].some((p) =>
+  ['/series', '/categories', '/tags'].some((p) =>
     route.path === p || route.path.startsWith(p + '/')))
 
 let timer: number | undefined
@@ -183,7 +170,10 @@ onMounted(async () => {
   }
 })
 
-onUnmounted(() => window.clearInterval(timer))
+onUnmounted(() => {
+  window.clearInterval(timer)
+  document.body.classList.remove('apple-front-body')
+})
 
 function onMoreNav(path: string) {
   menuOpen.value = false
@@ -457,38 +447,6 @@ function doSearch() {
   transform: translateY(-2px);
 }
 
-.footer-bottom {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.matcha {
-  font-weight: 500;
-  color: #059669;
-  transition: color 0.2s;
-  cursor: default;
-}
-
-.matcha:hover {
-  color: #10b981;
-}
-
-.changelog-link {
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.changelog-link:hover {
-  color: #3b82f6;
-}
-
 @media (max-width: 768px) {
   .slim-inner {
     padding: 16px 24px;
@@ -530,6 +488,146 @@ function doSearch() {
   .footer-grid {
     grid-template-columns: 1fr;
     gap: 32px;
+  }
+}
+
+/* ============ Apple Style 内页 Vibrancy Nav & 页脚适配（不影响首页） ============ */
+.apple-surface .slim-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.apple-surface[data-theme='dark'] .slim-header {
+  background: rgba(29, 29, 31, 0.80);
+}
+
+.apple-surface .slim-inner {
+  max-width: 1080px;
+  height: 52px;
+  padding: 0 24px;
+}
+
+.apple-surface .slim-divider {
+  display: none;
+}
+
+.apple-surface .site-logo {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.apple-surface .pill-nav {
+  gap: 24px;
+}
+
+.apple-surface .pill-nav > a,
+.apple-surface .more-trigger {
+  padding: 6px 2px;
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.apple-surface .pill-nav > a:hover,
+.apple-surface .more-trigger:hover {
+  color: var(--text-primary);
+}
+
+.apple-surface .pill-nav > a.active,
+.apple-surface .more-trigger.active {
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+.apple-surface .pill-nav > a.active::before,
+.apple-surface .more-trigger.active::before {
+  display: none;
+}
+
+.apple-surface .icon-btn {
+  color: var(--text-secondary);
+  padding: 7px;
+}
+
+.apple-surface .icon-btn:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.apple-surface .search-overlay {
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.apple-surface .search-box {
+  background: var(--card-bg);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.16);
+}
+
+.apple-surface .site-main {
+  min-height: calc(100vh - 280px);
+  padding-bottom: 56px;
+}
+
+.apple-surface .site-footer {
+  padding: 24px 0 48px;
+}
+
+.apple-surface .footer-inner {
+  max-width: 1080px;
+  padding: 0 24px;
+}
+
+.apple-surface .footer-nav a,
+.apple-surface .email-link,
+.apple-surface .footer-social a {
+  font-family: var(--font-body);
+}
+
+.apple-surface .footer-nav a:hover,
+.apple-surface .email-link:hover,
+.apple-surface .footer-social a:hover {
+  color: var(--accent-color);
+}
+
+@media (max-width: 768px) {
+  .apple-surface .slim-inner {
+    padding: 0 18px;
+  }
+
+  .apple-surface .pill-nav {
+    top: 60px;
+    gap: 4px;
+    padding: 12px;
+    background: var(--card-bg);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.14);
+  }
+
+  .apple-surface .pill-nav > a,
+  .apple-surface .more-trigger {
+    padding: 10px 14px;
+    border-radius: 12px;
+  }
+
+  .apple-surface .pill-nav > a.active {
+    background: var(--bg-primary);
+  }
+
+  .apple-surface .footer-inner {
+    padding: 0 18px;
   }
 }
 </style>

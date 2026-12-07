@@ -49,10 +49,6 @@
         class="project-card"
         :class="{ featured: card.featured }"
         :style="{ animationDelay: Math.min(i * 60, 300) + 'ms' }"
-        @mouseenter="onCardEnter(card)"
-        @mouseleave="onCardLeave(card)"
-        @focusin="onCardFocus(card)"
-        @focusout="onCardBlur(card, $event)"
       >
         <div
           class="media"
@@ -64,7 +60,6 @@
             :active="liveReady[card.to] === true"
             :src="card.live"
             :title="card.title + '实时预览'"
-            :paused="liveHovered[card.to] === true"
             :preview-w="1280"
             :preview-h="800"
             tour
@@ -88,7 +83,7 @@
             <span v-if="!card.tryIt" class="tp-year"> • {{ card.year }}</span>
             <template v-if="card.tryIt">
               <span class="tp-dot"> • </span>
-              <span class="tp-try">↗ Try It Out!</span>
+              <span class="tp-try">Try It Out</span>
             </template>
           </div>
         </div>
@@ -102,7 +97,7 @@
             <span>{{ card.title }}</span>
             <span class="tp-year"> • {{ card.year }}</span>
           </p>
-          <span class="caption-try">↗ Try It Out!</span>
+          <span class="caption-try">Try It Out</span>
         </div>
       </component>
 
@@ -111,17 +106,12 @@
         to="/archives"
         class="project-card"
         :style="{ animationDelay: '180ms' }"
-        @mouseenter="activateBlog"
-        @mouseleave="deactivateBlog"
-        @focusin="activateBlog"
-        @focusout="deactivateBlog"
       >
         <div class="media grad-paper">
           <LivePreview
             :active="blogLiveReady"
             src="/archives"
             title="博客文章实时预览"
-            :paused="blogHovered"
           />
           <div class="media-ring" aria-hidden="true"></div>
         </div>
@@ -130,7 +120,7 @@
             <span>博客文章</span>
             <span class="tp-year"> • Blog</span>
           </p>
-          <span class="caption-try">↗ 全部文章</span>
+          <span class="caption-try">全部文章</span>
         </div>
       </router-link>
 
@@ -142,54 +132,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import LivePreview, { type TourStep } from '@/components/LivePreview.vue'
 import MusicCard from '@/components/MusicCard.vue'
 import FilmCard from '@/components/FilmCard.vue'
 import avatarUrl from '@/assets/avatar.png'
 
 
-/* 实时预览仅在用户明确悬停或键盘聚焦时挂载，手机端点击直接进入页面。 */
+/* Blog 卡：错峰自动挂载，纯展示自动巡览 */
 const blogLiveReady = ref(false)
-const blogHovered = ref(false)
 
-/* live 卡（3D 展厅 / 拍立得）：用户悬停或聚焦时挂载，离开后卸载以释放 WebGL 资源 */
+/* live 卡（3D 展厅 / 拍立得）：错峰自动挂载，纯展示自动导览 */
 const liveReady = reactive<Record<string, boolean>>({})
-const liveHovered = reactive<Record<string, boolean>>({})
-
-function onCardEnter(card: HomeCard) {
-  if (!card.live) return
-  for (const key of Object.keys(liveReady)) liveReady[key] = false
-  liveReady[card.to] = true
-  liveHovered[card.to] = true
-}
-
-function onCardLeave(card: HomeCard) {
-  if (!card.live) return
-  liveReady[card.to] = false
-  liveHovered[card.to] = false
-}
-
-function onCardFocus(card: HomeCard) {
-  if (card.live) onCardEnter(card)
-}
-
-function onCardBlur(card: HomeCard, event: Event) {
-  const focus = event as FocusEvent
-  if (card.live && !(focus.currentTarget as HTMLElement).contains(focus.relatedTarget as Node | null)) {
-    onCardLeave(card)
-  }
-}
-
-function activateBlog() {
-  blogLiveReady.value = true
-  blogHovered.value = true
-}
-
-function deactivateBlog() {
-  blogLiveReady.value = false
-  blogHovered.value = false
-}
 
 /* 拍立得卡导览脚本：依次点过七种机身色，循环往复 */
 const POLAROID_TOUR_STEPS: TourStep[] = [
@@ -246,6 +200,27 @@ const cards: HomeCard[] = [
     tryIt: true,
   },
 ]
+
+const mountTimers: number[] = []
+
+onMounted(() => {
+  mountTimers.push(
+    window.setTimeout(() => {
+      blogLiveReady.value = true
+    }, 600),
+    window.setTimeout(() => {
+      liveReady['/gallery/3d'] = true
+    }, 1200),
+    window.setTimeout(() => {
+      liveReady['/toys/polaroid'] = true
+    }, 1800),
+  )
+})
+
+onBeforeUnmount(() => {
+  for (const id of mountTimers) window.clearTimeout(id)
+  mountTimers.length = 0
+})
 
 </script>
 

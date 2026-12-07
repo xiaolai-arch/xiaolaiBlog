@@ -1,21 +1,28 @@
 <template>
-  <div class="tags-page">
-    <div class="container">
-      <h1 class="page-title">标签</h1>
-      <div v-if="loading" class="loading">加载中...</div>
-      <div v-else class="tag-cloud">
+  <div class="tags-page apple-container-narrow">
+    <header class="apple-page-head">
+      <div class="head-row">
+        <h1>标签</h1>
+        <span v-if="!loading" class="count-pill">{{ tags.length }} 个</span>
+      </div>
+      <p>按关键字快速筛选相关技术文章。</p>
+    </header>
+
+    <div v-if="loading" class="apple-state-card">加载中...</div>
+    <div v-else-if="!tags.length" class="apple-state-card">暂无标签。</div>
+    <section v-else class="apple-card tag-card">
+      <div class="tag-cloud">
         <router-link
           v-for="tag in tags"
           :key="tag.id"
           :to="`/tags/${tag.slug}`"
-          class="tag-item"
-          :style="{ fontSize: getSize(tag.articleCount) }"
+          class="tag-pill"
         >
-          #{{ tag.name }}
-          <span class="count">({{ tag.articleCount || 0 }})</span>
+          <span>#{{ tag.name }}</span>
+          <span class="count">{{ tag.articleCount || 0 }}</span>
         </router-link>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
@@ -33,18 +40,66 @@ onMounted(async () => {
   } catch (_) {}
   loading.value = false
 })
-
-function getSize(count: number) {
-  if (!count) return '14px'
-  return Math.min(14 + count * 2, 32) + 'px'
-}
 </script>
 
 <style scoped>
-.page-title { font-size: 28px; padding: 40px 0; }
-.tag-cloud { display: flex; flex-wrap: wrap; gap: 16px; padding: 20px 0; align-items: center; }
-.tag-item { color: var(--accent-color) !important; padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 20px; transition: all 0.2s; }
-.tag-item:hover { border-color: var(--accent-color); background: var(--accent-color); color: white !important; }
-.count { font-size: 12px; opacity: 0.7; }
-.loading { text-align: center; padding: 80px; color: var(--text-muted); }
+.head-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.count-pill {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  padding: 5px 14px;
+  border-radius: 999px;
+  box-shadow: var(--apple-shadow-rest);
+}
+
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition:
+    background-color 300ms var(--apple-ease),
+    color 300ms var(--apple-ease),
+    transform 300ms var(--apple-ease);
+}
+
+.tag-pill:hover {
+  background: var(--accent-color);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.tag-pill:active {
+  transform: scale(0.96);
+}
+
+.count {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  transition: color 300ms var(--apple-ease);
+}
+
+.tag-pill:hover .count {
+  color: rgba(255, 255, 255, 0.85);
+}
 </style>

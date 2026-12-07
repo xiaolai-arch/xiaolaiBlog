@@ -13,55 +13,80 @@
         @click.prevent="scrollToToc(h.id)"
       >{{ h.text }}</a>
     </aside>
+
     <div class="container">
-      <div v-if="loading" class="loading">加载中...</div>
-      <div v-else-if="!article" class="loading">文章未找到</div>
+      <div v-if="loading" class="apple-state-card state-gap">加载中...</div>
+      <div v-else-if="!article" class="apple-state-card state-gap">文章未找到</div>
       <template v-else>
-        <!-- Article header -->
-        <header class="article-header">
-          <h1 class="article-title">{{ article.title }}</h1>
-          <div class="article-meta">
-            <span>{{ formatDate(article.createTime) }}</span>
-            <span v-if="article.categoryName" class="category-link">
-              <router-link :to="`/categories/${article.categorySlug}`">{{ article.categoryName }}</router-link>
-            </span>
-            <span>{{ article.views }} 阅读</span>
+        <article class="apple-card article-sheet">
+          <!-- Article header -->
+          <header class="article-header">
+            <div class="article-meta">
+              <span v-if="article.categoryName" class="category-pill">
+                <router-link :to="`/categories/${article.categorySlug}`">{{ article.categoryName }}</router-link>
+              </span>
+              <span>{{ formatDate(article.createTime) }}</span>
+              <span>{{ article.views }} 阅读</span>
+            </div>
+            <h1 class="article-title">{{ article.title }}</h1>
+            <div class="article-tags" v-if="article.tags?.length">
+              <router-link v-for="tag in article.tags" :key="tag.id" :to="`/tags/${tag.slug}`" class="tag-pill">
+                #{{ tag.name }}
+              </router-link>
+            </div>
+          </header>
+
+          <div class="reading-tools">
+            <button type="button" class="apple-btn-secondary tool-btn" @click="shareArticle">分享 / 复制链接</button>
+            <button type="button" class="apple-btn-secondary tool-btn" @click="markRead">标记已读</button>
+            <span class="progress-text">阅读进度 {{ progress }}%</span>
           </div>
-          <div class="article-tags" v-if="article.tags?.length">
-            <router-link v-for="tag in article.tags" :key="tag.id" :to="`/tags/${tag.slug}`" class="tag">
-              #{{ tag.name }}
+
+          <details v-if="toc.length" class="mobile-toc">
+            <summary>文章目录</summary>
+            <a v-for="h in toc" :key="h.id" :href="'#' + h.id" @click.prevent="scrollToToc(h.id)">{{ h.text }}</a>
+          </details>
+
+          <section v-if="series.length" class="series-toc">
+            <router-link :to="{ path: '/series', query: { name: article.seriesName } }" class="series-head-link">
+              系列：{{ article.seriesName }} ›
             </router-link>
+            <ol>
+              <li v-for="a in series" :key="a.id">
+                <router-link :to="`/articles/${a.slug}`" :aria-current="a.slug === article.slug ? 'page' : undefined">
+                  {{ a.title }}
+                </router-link>
+              </li>
+            </ol>
+          </section>
+
+          <!-- Article content -->
+          <div class="article-content markdown-body" v-html="sanitize(article.contentHtml)"></div>
+
+          <!-- Copyright -->
+          <div class="copyright-notice">
+            <p>{{ copyrightText }}</p>
           </div>
-        </header>
-
-        <div class="reading-tools"><el-button @click="shareArticle">分享 / 复制链接</el-button><a href="/api/v1/rss" target="_blank" rel="noopener">RSS 订阅</a><span>阅读进度 {{ progress }}%</span><button @click="markRead">标记已读</button></div>
-        <details v-if="toc.length" class="mobile-toc"><summary>文章目录</summary><a v-for="h in toc" :key="h.id" :href="'#' + h.id" @click.prevent="scrollToToc(h.id)">{{ h.text }}</a></details>
-        <section v-if="series.length" class="series-toc"><router-link :to="{ path: '/series', query: { name: article.seriesName } }">系列：{{ article.seriesName }}</router-link><ol><li v-for="a in series" :key="a.id"><router-link :to="`/articles/${a.slug}`" :aria-current="a.slug === article.slug ? 'page' : undefined">{{ a.title }}</router-link></li></ol></section>
-        <!-- Article content -->
-        <div class="article-content markdown-body" v-html="sanitize(article.contentHtml)"></div>
-
-        <!-- Copyright -->
-        <div class="copyright-notice">
-          <p>{{ copyrightText }}</p>
-        </div>
+        </article>
 
         <!-- Navigation -->
         <nav class="article-nav" v-if="prev || next">
-          <div class="nav-prev" v-if="prev">
-            <span class="nav-label">上一篇</span>
-            <router-link :to="`/articles/${prev.slug}`">{{ prev.title }}</router-link>
-          </div>
-          <div class="nav-next" v-if="next">
-            <span class="nav-label">下一篇</span>
-            <router-link :to="`/articles/${next.slug}`">{{ next.title }}</router-link>
-          </div>
+          <router-link v-if="prev" :to="`/articles/${prev.slug}`" class="apple-card apple-card-interactive nav-card nav-prev">
+            <span class="nav-label">‹ 上一篇</span>
+            <span class="nav-title">{{ prev.title }}</span>
+          </router-link>
+          <div v-else class="nav-spacer"></div>
+          <router-link v-if="next" :to="`/articles/${next.slug}`" class="apple-card apple-card-interactive nav-card nav-next">
+            <span class="nav-label">下一篇 ›</span>
+            <span class="nav-title">{{ next.title }}</span>
+          </router-link>
         </nav>
 
         <!-- Related articles -->
         <section class="related-section" v-if="related.length">
           <h3>相关文章</h3>
           <div class="related-grid">
-            <router-link v-for="rel in related" :key="rel.id" :to="`/articles/${rel.slug}`" class="related-item">
+            <router-link v-for="rel in related" :key="rel.id" :to="`/articles/${rel.slug}`" class="apple-card apple-card-interactive related-item">
               <div class="related-title">{{ rel.title }}</div>
               <div class="related-meta">{{ formatDate(rel.createTime) }} · {{ rel.views || 0 }} 阅读</div>
             </router-link>
@@ -69,7 +94,7 @@
         </section>
 
         <!-- Comments -->
-        <section class="comments-section">
+        <section class="apple-card comments-section">
           <h3>{{ comments.length > 0 ? `${comments.length} 条评论` : '发表评论' }}</h3>
 
           <div class="comment-form">
@@ -353,94 +378,265 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.reading-progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 999; background: var(--accent-color); }
-.reading-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 24px; }
-.mobile-toc, .series-toc { border: 1px solid var(--border-color); padding: 16px; margin: 16px 0; border-radius: 10px; }
-.mobile-toc a { display: block; padding: 6px; }
-.series-toc li { margin: 8px 20px; }
-.series-toc [aria-current='page'] { font-weight: bold; }
-:deep(.article-content pre) { position: relative; overflow: auto; padding-top: 38px; }
-:deep(.copy-code) { position: absolute; top: 6px; right: 8px; border: 1px solid #aaa; border-radius: 5px; padding: 3px 8px; cursor: pointer; }
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  z-index: 999;
+  background: var(--accent-color);
+}
 
 .container {
-  max-width: 760px;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 36px 24px 0;
+}
+
+.state-gap {
+  margin-top: 24px;
+}
+
+.article-sheet {
+  padding: 48px 56px;
 }
 
 .article-header {
-  padding: 40px 0 32px;
-}
-
-.article-title {
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.4;
-  margin-bottom: 16px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 24px;
 }
 
 .article-meta {
   display: flex;
-  gap: 16px;
-  font-size: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13.5px;
   color: var(--text-muted);
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
-.category-link a {
+.category-pill a {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--accent-color);
+  background: rgba(0, 113, 227, 0.1);
+}
+
+.article-title {
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin-bottom: 16px;
 }
 
 .article-tags {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.tag {
-  color: var(--accent-color);
+.tag-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.tag-pill:hover {
+  background: var(--accent-color);
+  color: #ffffff;
+}
+
+.reading-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.tool-btn {
+  padding: 8px 16px;
   font-size: 13px;
 }
 
+.progress-text {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-toc,
+.series-toc {
+  background: var(--bg-primary);
+  padding: 18px 20px;
+  margin: 0 0 24px;
+  border-radius: 16px;
+}
+
+.mobile-toc summary {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.mobile-toc a {
+  display: block;
+  padding: 6px 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.series-head-link {
+  display: inline-block;
+  font-size: 14.5px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.series-toc ol {
+  padding-left: 20px;
+}
+
+.series-toc li {
+  margin: 6px 0;
+  font-size: 14px;
+}
+
+.series-toc [aria-current='page'] {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+:deep(.article-content pre) {
+  position: relative;
+  overflow: auto;
+  padding-top: 40px;
+}
+
+:deep(.copy-code) {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  cursor: pointer;
+  box-shadow: var(--apple-shadow-rest);
+  transition: color 300ms var(--apple-ease), transform 300ms var(--apple-ease);
+}
+
+:deep(.copy-code:hover) {
+  color: var(--accent-color);
+}
+
 .article-content {
-  padding-bottom: 40px;
+  padding-bottom: 32px;
   border-bottom: 1px solid var(--border-color);
 }
 
 .copyright-notice {
-  padding: 24px 0;
+  padding-top: 24px;
   text-align: center;
   font-size: 13px;
   color: var(--text-muted);
-  border-bottom: 1px solid var(--border-color);
 }
 
 .article-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.nav-card {
   display: flex;
-  justify-content: space-between;
-  padding: 24px 0;
-  gap: 40px;
-}
-
-.nav-label {
-  font-size: 12px;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  display: block;
-  margin-bottom: 4px;
-}
-
-.nav-prev, .nav-next {
-  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 24px;
+  color: var(--text-primary);
 }
 
 .nav-next {
   text-align: right;
 }
 
+.nav-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accent-color);
+}
+
+.nav-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.related-section {
+  margin-top: 32px;
+}
+
+.related-section h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+.related-item {
+  padding: 20px 22px;
+  color: var(--text-primary);
+}
+
+.related-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.related-item:hover .related-title {
+  color: var(--accent-color);
+}
+
+.related-meta {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
 .comments-section {
-  padding: 40px 0;
+  margin-top: 28px;
+  padding: 36px 40px;
 }
 
 .comments-section h3 {
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 600;
   margin-bottom: 24px;
 }
 
@@ -456,17 +652,22 @@ onBeforeUnmount(() => {
 .comment-hint {
   margin-top: 12px;
   font-size: 13px;
-  color: #e67e22;
+  color: #1f7a38;
+}
+
+.apple-surface[data-theme='dark'] .comment-hint {
+  color: #34c759;
 }
 
 .comments-list {
   margin-top: 32px;
+  border-top: 1px solid var(--border-color);
 }
 
 .comment-item {
   display: flex;
-  gap: 12px;
-  padding: 16px 0;
+  gap: 14px;
+  padding: 20px 0;
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -476,11 +677,17 @@ onBeforeUnmount(() => {
   border-radius: 50%;
 }
 
+.comment-body {
+  flex: 1;
+  min-width: 0;
+}
+
 .comment-header {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
   margin-bottom: 8px;
+  font-size: 14px;
 }
 
 .comment-header time {
@@ -489,61 +696,57 @@ onBeforeUnmount(() => {
 }
 
 .comment-content {
-  font-size: 14px;
+  font-size: 14.5px;
 }
 
 .comment-reply {
   margin-top: 12px;
-  padding: 10px 14px;
-  border-left: 3px solid var(--accent-color);
-  background: var(--bg-secondary);
-  border-radius: 4px;
+  padding: 14px 16px;
+  background: var(--bg-primary);
+  border-radius: 14px;
 }
 
 .admin-badge {
   font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 3px;
-  color: #fff;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #ffffff;
   background: var(--accent-color);
 }
 
 .no-comments {
   text-align: center;
-  padding: 40px;
+  padding: 32px 0 8px;
   color: var(--text-muted);
-}
-
-.loading {
-  text-align: center;
-  padding: 80px;
-  color: var(--text-muted);
+  font-size: 14px;
 }
 
 /* 悬浮目录：left/显示与否由 JS 按正文容器位置计算 */
 .toc-panel {
   position: fixed;
-  top: 100px;
-  width: 230px;
-  max-height: calc(100vh - 150px);
+  top: 96px;
+  width: 220px;
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
-  border-left: 2px solid var(--border-color);
-  padding-left: 14px;
+  border-left: 1px solid var(--border-color);
+  padding-left: 16px;
 }
 
 .toc-title {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--text-muted);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .toc-link {
   display: block;
   font-size: 13px;
   color: var(--text-secondary);
-  padding: 4px 0;
+  padding: 5px 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -551,63 +754,42 @@ onBeforeUnmount(() => {
 
 .toc-link.lvl3 {
   padding-left: 14px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
-.toc-link:hover {
+.toc-link:hover,
+.toc-link.active {
   color: var(--accent-color);
 }
 
 .toc-link.active {
-  color: var(--accent-color);
   font-weight: 600;
 }
 
-/* 相关文章 */
-.related-section {
-  padding: 8px 0 24px;
-}
+@media (max-width: 768px) {
+  .container {
+    padding: 24px 18px 0;
+  }
 
-.related-section h3 {
-  font-size: 18px;
-  margin-bottom: 16px;
-}
+  .article-sheet {
+    padding: 28px 20px;
+  }
 
-.related-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
-}
+  .article-nav {
+    grid-template-columns: 1fr;
+  }
 
-.related-item {
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-  transition: border-color 0.2s, transform 0.2s;
-}
+  .nav-next {
+    text-align: left;
+  }
 
-.related-item:hover {
-  border-color: var(--accent-color);
-  transform: translateY(-2px);
-}
+  .comments-section {
+    padding: 26px 20px;
+  }
 
-.related-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.related-item:hover .related-title {
-  color: var(--accent-color);
-}
-
-.related-meta {
-  font-size: 12px;
-  color: var(--text-muted);
+  .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
 }
 </style>
