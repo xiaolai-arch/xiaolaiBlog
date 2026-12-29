@@ -7,6 +7,7 @@ import org.commonmark.renderer.text.TextContentRenderer;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -20,15 +21,22 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class FeedController {
 
-    private static final String SITE_URL = "https://example.invalid";
     static final int SUMMARY_LENGTH = 200;
 
     private final ArticleMapper articleMapper;
+    private final String siteUrl;
     private final Parser parser = Parser.builder().build();
     private final TextContentRenderer textRenderer = TextContentRenderer.builder().build();
 
     public FeedController(ArticleMapper articleMapper) {
+        this(articleMapper, "https://example.invalid");
+    }
+
+    @Autowired
+    public FeedController(ArticleMapper articleMapper,
+                          @org.springframework.beans.factory.annotation.Value("${app.public-url}") String siteUrl) {
         this.articleMapper = articleMapper;
+        this.siteUrl = siteUrl.replaceAll("/+$", "");
     }
 
     @GetMapping("/rss")
@@ -39,11 +47,11 @@ public class FeedController {
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         xml.append("<rss version=\"2.0\">\n<channel>\n");
         xml.append("<title>Xiaolai Blog</title>\n");
-        xml.append("<link>").append(SITE_URL).append("</link>\n");
+        xml.append("<link>").append(escapeXml(siteUrl)).append("</link>\n");
         xml.append("<description>Xiaolai Blog RSS Feed</description>\n");
 
         for (Article article : articles) {
-            String link = SITE_URL + "/articles/" + URLEncoder.encode(article.getSlug(), StandardCharsets.UTF_8).replace("+", "%20");
+            String link = siteUrl + "/articles/" + URLEncoder.encode(article.getSlug(), StandardCharsets.UTF_8).replace("+", "%20");
             xml.append("<item>\n");
             xml.append("<title>").append(escapeXml(article.getTitle())).append("</title>\n");
             xml.append("<link>").append(escapeXml(link)).append("</link>\n");

@@ -1,6 +1,7 @@
 <template>
   <main class="search-page apple-container-narrow">
     <header class="apple-page-head">
+      <span class="editorial-kicker">Search · Full Text</span>
       <h1>搜索文章</h1>
       <p>支持标题与正文检索，也可按分类与标签筛选。</p>
     </header>
@@ -30,11 +31,13 @@
     <template v-else>
       <p class="result-meta">共 {{ total }} 篇文章 · 正文也参与搜索</p>
       <div class="result-list">
-        <router-link
+        <SpotlightCard
           v-for="a in articles"
           :key="a.id"
           :to="`/articles/${a.slug}`"
-          class="apple-card apple-card-interactive result-card"
+          interactive
+          padding="24px 28px"
+          class="result-card"
         >
           <div class="card-meta">
             <span>{{ dayjs(a.createTime).format('YYYY-MM-DD') }}</span>
@@ -52,7 +55,7 @@
               <template v-else>{{ part.text }}</template>
             </template>
           </p>
-        </router-link>
+        </SpotlightCard>
       </div>
       <div class="pagination" v-if="total > 10">
         <el-pagination :current-page="page" :page-size="10" :total="total" layout="prev, pager, next" background small @current-change="changePage" />
@@ -67,6 +70,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { articleApi, categoryApi, tagApi } from '@/api'
 import { highlight } from '@/utils/searchHighlight'
 import dayjs from 'dayjs'
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
 
 const route = useRoute(), router = useRouter()
 const input = ref(''), keyword = ref(''), category = ref(''), tag = ref(''), page = ref(1)
@@ -112,6 +116,10 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.search-page h1 {
+  margin-top: 8px;
+}
+
 .search-panel {
   padding: 22px 24px;
   margin-bottom: 24px;
@@ -154,11 +162,11 @@ onMounted(async () => {
 }
 
 .result-card {
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+}
+
+.result-card :deep(.spotlight-inner) {
   gap: 10px;
-  padding: 26px 30px;
-  color: var(--text-primary);
 }
 
 .card-meta {

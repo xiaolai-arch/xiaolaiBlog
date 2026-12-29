@@ -2,6 +2,7 @@ package com.xiaolai.blog.controller.admin;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xiaolai.blog.common.response.Result;
+import com.xiaolai.blog.common.security.UploadSecurity;
 import com.xiaolai.blog.entity.Media;
 import com.xiaolai.blog.mapper.MediaMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +15,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @RestController
@@ -37,25 +41,20 @@ public class MediaController {
                                 @RequestParam(value = "title", required = false) String title,
                                 @RequestParam(value = "categoryId", required = false) Long categoryId) {
         String originalName = file.getOriginalFilename();
-        if (originalName == null || originalName.isBlank()) {
-            return Result.badRequest("Invalid file name");
-        }
+        String ext = UploadSecurity.extensionOf(originalName);
+        Set<String> allowed = Arrays.stream(allowedExtensions.split(","))
+                .map(String::trim).map(String::toLowerCase).filter(s -> !s.isBlank())
+                .collect(Collectors.toSet());
+        String validation = UploadSecurity.validateImage(file, ext, allowed, 10 * 1024 * 1024);
+        if (validation != null) return Result.badRequest(validation);
 
-        String ext = originalName.substring(originalName.lastIndexOf(".") + 1).toLowerCase();
-        if (!List.of(allowedExtensions.split(",")).contains(ext)) {
-            return Result.badRequest("File type not allowed: " + ext);
-        }
-
-        if (file.getSize() > 10 * 1024 * 1024) {
-            return Result.badRequest("File size exceeds 10MB limit");
-        }
-
+        Path targetPath = null;
         try {
             String datePath = LocalDate.now().toString().replace("-", "/");
             String storedName = UUID.randomUUID() + "." + ext;
             Path targetDir = Paths.get(uploadPath).toAbsolutePath().normalize().resolve(datePath);
             Files.createDirectories(targetDir);
-            Path targetPath = targetDir.resolve(storedName);
+            targetPath = targetDir.resolve(storedName);
             file.transferTo(targetPath.toFile());
 
             Media media = new Media();
@@ -71,7 +70,11 @@ public class MediaController {
 
             return Result.success(media);
         } catch (IOException e) {
+            deleteQuietly(targetPath);
             return Result.error(500, "File upload failed: " + e.getMessage());
+        } catch (RuntimeException e) {
+            deleteQuietly(targetPath);
+            throw e;
         }
     }
 
@@ -99,9 +102,15 @@ public class MediaController {
     public Result<Void> delete(@PathVariable Long id) {
         Media media = mediaMapper.selectById(id);
         if (media != null) {
-            try { Files.deleteIfExists(Paths.get(media.getPath())); } catch (IOException ignored) {}
+            Path storedPath = UploadSecurity.resolveUploadPath(uploadPath, media.getUrl());
+            try { if (storedPath != null) Files.deleteIfExists(storedPath); } catch (IOException ignored) {}
             mediaMapper.deleteById(id);
         }
         return Result.success();
+    }
+
+    private void deleteQuietly(Path path) {
+        if (path == null) return;
+        try { Files.deleteIfExists(path); } catch (IOException ignored) {}
     }
 }

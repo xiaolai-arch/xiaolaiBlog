@@ -2,6 +2,7 @@ package com.xiaolai.blog.controller.admin;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xiaolai.blog.common.response.Result;
+import com.xiaolai.blog.common.security.UploadSecurity;
 import com.xiaolai.blog.entity.Music;
 import com.xiaolai.blog.mapper.MusicMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -42,14 +44,19 @@ public class MusicAdminController {
                                 @RequestParam(value = "album", required = false) String album,
                                 @RequestParam(value = "lyrics", required = false) String lyrics,
                                 @RequestParam(value = "duration", required = false) Integer duration) {
-        String audioExt = extOf(audio.getOriginalFilename());
-        if (audioExt == null || !AUDIO_EXTS.contains(audioExt)) {
-            return Result.badRequest("音频格式不支持，仅支持：" + String.join("/", AUDIO_EXTS));
-        }
-        if (audio.getSize() > MAX_AUDIO_SIZE) {
-            return Result.badRequest("音频超过 30MB 限制");
+        String audioExt = UploadSecurity.extensionOf(audio.getOriginalFilename());
+        String audioValidation = UploadSecurity.validateAudio(audio, audioExt, Set.copyOf(AUDIO_EXTS), MAX_AUDIO_SIZE);
+        if (audioValidation != null) return Result.badRequest(audioValidation);
+
+        String coverExt = null;
+        if (cover != null && !cover.isEmpty()) {
+            coverExt = UploadSecurity.extensionOf(cover.getOriginalFilename());
+            String coverValidation = UploadSecurity.validateImage(cover, coverExt, Set.copyOf(COVER_EXTS), MAX_COVER_SIZE);
+            if (coverValidation != null) return Result.badRequest(coverValidation);
         }
 
+        String audioUrl = null;
+        String coverUrl = null;
         try {
             String datePath = LocalDate.now().toString().replace("-", "/");
             Music music = new Music();
@@ -59,19 +66,24 @@ public class MusicAdminController {
             music.setLyrics(lyrics);
             music.setDuration(duration);
             music.setFileSize(audio.getSize());
-            music.setAudioUrl(saveFile(audio, datePath, audioExt));
+            audioUrl = saveFile(audio, datePath, audioExt);
+            music.setAudioUrl(audioUrl);
 
             if (cover != null && !cover.isEmpty()) {
-                String coverExt = extOf(cover.getOriginalFilename());
-                if (coverExt != null && COVER_EXTS.contains(coverExt) && cover.getSize() <= MAX_COVER_SIZE) {
-                    music.setCoverUrl(saveFile(cover, datePath, coverExt));
-                }
+                coverUrl = saveFile(cover, datePath, coverExt);
+                music.setCoverUrl(coverUrl);
             }
 
             musicMapper.insert(music);
             return Result.success(music);
         } catch (IOException e) {
+            deleteFileQuietly(audioUrl);
+            deleteFileQuietly(coverUrl);
             return Result.error(500, "音乐上传失败: " + e.getMessage());
+        } catch (RuntimeException e) {
+            deleteFileQuietly(audioUrl);
+            deleteFileQuietly(coverUrl);
+            throw e;
         }
     }
 
@@ -115,13 +127,12 @@ public class MusicAdminController {
 
     private void deleteFileQuietly(String url) {
         if (url == null || !url.startsWith("/uploads/")) return;
-        Path p = Paths.get(uploadPath).toAbsolutePath().normalize()
-                .resolve(url.substring("/uploads/".length()));
+        Path p = UploadSecurity.resolveUploadPath(uploadPath, url);
+        if (p == null) return;
         try { Files.deleteIfExists(p); } catch (IOException ignored) {}
     }
 
     private String extOf(String name) {
-        if (name == null || !name.contains(".")) return null;
-        return name.substring(name.lastIndexOf(".") + 1).toLowerCase();
+        return UploadSecurity.extensionOf(name);
     }
 }

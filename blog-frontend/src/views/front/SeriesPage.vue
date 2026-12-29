@@ -1,6 +1,7 @@
 <template>
   <main class="series-page apple-container-narrow">
     <header class="apple-page-head">
+      <span class="editorial-kicker">Series · Guided Reading</span>
       <h1>文章系列</h1>
       <p>按顺序阅读同一主题的文章。阅读记录保存在当前浏览器。</p>
     </header>
@@ -30,7 +31,7 @@
       <div v-else-if="!names.length" class="apple-state-card">
         还没有公开的文章系列，可以先去 <router-link to="/archives">文章归档</router-link> 看看。
       </div>
-      <section v-else-if="articles.length" class="apple-card list-card">
+      <SpotlightCard v-else-if="articles.length" class="list-card" padding="14px 26px">
         <ol class="series-list">
           <li v-for="(a, idx) in articles" :key="a.id" class="series-row">
             <router-link :to="`/articles/${a.slug}`" class="series-link">
@@ -41,7 +42,7 @@
             </router-link>
           </li>
         </ol>
-      </section>
+      </SpotlightCard>
       <div v-else class="apple-state-card">该系列暂无公开文章。</div>
     </template>
   </main>
@@ -52,6 +53,7 @@ import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { articleApi } from '@/api'
 import { accountKey } from '@/utils/accountStorage'
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
 
 const route = useRoute(), router = useRouter()
 const names = ref<string[]>([]), articles = ref<any[]>([]), selected = ref(''), error = ref(''), loading = ref(false)
@@ -105,6 +107,10 @@ onMounted(load)
 </script>
 
 <style scoped>
+.series-page h1 {
+  margin-top: 8px;
+}
+
 .error-card {
   display: flex;
   align-items: center;
@@ -154,7 +160,7 @@ onMounted(load)
 }
 
 .list-card {
-  padding: 16px 28px;
+  width: 100%;
 }
 
 .series-list {
@@ -221,10 +227,6 @@ onMounted(load)
     min-width: 0;
     max-width: none;
     width: 100%;
-  }
-
-  .list-card {
-    padding: 12px 20px;
   }
 }
 </style>

@@ -13,11 +13,13 @@
     <div v-else-if="!articles.length" class="apple-state-card">该分类下暂无公开文章。</div>
     <template v-else>
       <div class="article-list">
-        <router-link
+        <SpotlightCard
           v-for="article in articles"
           :key="article.id"
           :to="`/articles/${article.slug}`"
-          class="apple-card apple-card-interactive article-card-item"
+          interactive
+          padding="26px 30px"
+          class="article-card-item"
         >
           <div class="card-meta">
             <span class="date">{{ formatDate(article.createTime) }}</span>
@@ -25,7 +27,7 @@
           <h2 class="card-title">{{ article.title }}</h2>
           <p v-if="article.summary" class="card-summary">{{ article.summary }}</p>
           <span class="read-more">阅读全文 ›</span>
-        </router-link>
+        </SpotlightCard>
       </div>
 
       <div class="pagination" v-if="total > size">
@@ -48,6 +50,7 @@ import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { articleApi, categoryApi } from '@/api'
 import dayjs from 'dayjs'
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
 
 const route = useRoute()
 const articles = ref<any[]>([])
@@ -114,24 +117,25 @@ function formatDate(d: string) { return dayjs(d).format('YYYY-MM-DD') }
   font-size: 13px;
   font-weight: 500;
   color: var(--text-secondary);
-  background: var(--card-bg);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-ring);
   padding: 5px 14px;
   border-radius: 999px;
-  box-shadow: var(--apple-shadow-rest);
+  box-shadow: var(--glass-highlight);
 }
 
 .article-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .article-card-item {
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+}
+
+.article-card-item :deep(.spotlight-inner) {
   gap: 10px;
-  padding: 28px 32px;
-  color: var(--text-primary);
 }
 
 .card-meta {

@@ -46,5 +46,8 @@ class CommentRateLimiterTest {
 
         req.addHeader("X-Real-IP", "203.0.113.9");
         assertThat(CommentRateLimiter.clientIp(req)).isEqualTo("203.0.113.9");
+
+        req.setRemoteAddr("198.51.100.10");
+        assertThat(CommentRateLimiter.clientIp(req)).isEqualTo("198.51.100.10");
     }
 }

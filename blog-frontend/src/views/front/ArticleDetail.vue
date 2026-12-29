@@ -97,7 +97,11 @@
         <section class="apple-card comments-section">
           <h3>{{ comments.length > 0 ? `${comments.length} 条评论` : '发表评论' }}</h3>
 
-          <div class="comment-form">
+          <div class="comment-form" ref="commentFormEl">
+            <div v-if="replyingTo" class="replying-banner">
+              <span>正在回复 <strong>@{{ replyingTo.nickname }}</strong></span>
+              <button type="button" class="cancel-reply" @click="replyingTo = null">取消回复 ×</button>
+            </div>
             <el-form :model="commentForm" label-position="top">
               <div class="form-row">
                 <el-form-item label="姓名 *" required>
@@ -136,6 +140,13 @@
                 <div class="comment-header">
                   <strong>{{ comment.nickname }}</strong>
                   <time>{{ timeAgo(comment.createTime) }}</time>
+                  <button
+                    type="button"
+                    class="reply-btn"
+                    @click="startReply(comment)"
+                  >
+                    回复
+                  </button>
                 </div>
                 <div class="comment-content markdown-body" v-html="sanitize(comment.contentHtml)"></div>
                 <div v-for="reply in comment.replies || []" :key="reply.id" class="comment-reply">
@@ -181,6 +192,8 @@ const loading = ref(true)
 const copyrightText = ref('保留所有权利。')
 const comments = ref<any[]>([])
 const commentForm = ref({ nickname: '', email: '', website: '', contentMd: '' })
+const replyingTo = ref<{ id: number; nickname: string } | null>(null)
+const commentFormEl = ref<HTMLElement | null>(null)
 const submitting = ref(false)
 const commentSubmitted = ref(false)
 const related = ref<any[]>([])
@@ -229,12 +242,13 @@ async function loadArticle() {
   activeToc.value = 0
   commentSubmitted.value = false
   submitting.value = false
+  replyingTo.value = null
   commentForm.value = { nickname: '', email: '', website: '', contentMd: '' }
   try {
     const res = await articleApi.getBySlug(slug)
     if (!valid()) return
     article.value = res.data.data
-    document.title = article.value.title + ' - 小来博客'
+    document.title = `${article.value.title} · 咲来 Blog`
     void commentApi.getByArticleSlug(slug).then(response => { if (valid()) comments.value = response.data.data || [] }).catch(() => {})
     void articleApi.getNavigation(slug).then(response => {
       if (valid() && !article.value.seriesName) { prev.value = response.data.data.previous; next.value = response.data.data.next }
@@ -316,10 +330,23 @@ async function highlightCode() {
     try {
       hljs.highlightElement(el)
       const button = document.createElement('button'); button.textContent = '复制代码'; button.className = 'copy-code'; button.type = 'button'
-      button.onclick = async () => { try { await navigator.clipboard.writeText(el.textContent || ''); button.textContent = '已复制' } catch { ElMessage.info('请长按或选择代码复制') } }
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(el.textContent || '')
+          button.textContent = '已复制'
+          window.setTimeout(() => { button.textContent = '复制代码' }, 2000)
+        } catch {
+          ElMessage.info('请长按或选择代码复制')
+        }
+      }
       el.parentElement?.appendChild(button)
     } catch (_) {}
   })
+}
+
+function startReply(comment: { id: number; nickname: string }) {
+  replyingTo.value = { id: comment.id, nickname: comment.nickname }
+  commentFormEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
 async function submitComment() {
@@ -328,10 +355,15 @@ async function submitComment() {
   submitting.value = true
   commentSubmitted.value = false
   try {
-    const res = await commentApi.create(slug, { ...commentForm.value })
+    const payload = {
+      ...commentForm.value,
+      ...(replyingTo.value ? { parentId: replyingTo.value.id } : {}),
+    }
+    const res = await commentApi.create(slug, payload)
     if (submittedGeneration !== generation || disposed) return
     if (res.data.code === 200) {
       commentSubmitted.value = true
+      replyingTo.value = null
       commentForm.value = { nickname: '', email: '', website: '', contentMd: '' }
     } else if (res.data.code === 429) {
       ElMessage.warning('评论太频繁了，请稍后再试')
@@ -695,6 +727,47 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
+.reply-btn {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 999px;
+  transition: color 200ms ease, background-color 200ms ease;
+}
+
+.reply-btn:hover {
+  color: var(--accent-color);
+  background: var(--accent-soft);
+}
+
+.replying-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid var(--glass-spot-edge);
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.cancel-reply {
+  border: 0;
+  background: transparent;
+  color: var(--accent-color);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .comment-content {
   font-size: 14.5px;
 }
@@ -726,11 +799,16 @@ onBeforeUnmount(() => {
 .toc-panel {
   position: fixed;
   top: 96px;
-  width: 220px;
+  width: 224px;
   max-height: calc(100vh - 140px);
   overflow-y: auto;
-  border-left: 1px solid var(--border-color);
-  padding-left: 16px;
+  padding: 16px 16px 16px 18px;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--apple-shadow-rest);
+  backdrop-filter: saturate(170%) blur(18px);
+  -webkit-backdrop-filter: saturate(170%) blur(18px);
 }
 
 .toc-title {

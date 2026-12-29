@@ -1,6 +1,7 @@
 <template>
   <div class="categories-page apple-container">
     <header class="apple-page-head">
+      <span class="editorial-kicker">Taxonomy · Categories</span>
       <h1>分类</h1>
       <p>按主题浏览站内的全部文章目录。</p>
     </header>
@@ -8,11 +9,13 @@
     <div v-if="loading" class="apple-state-card">加载中...</div>
     <div v-else-if="!categories.length" class="apple-state-card">暂无分类。</div>
     <div v-else class="category-grid">
-      <router-link
+      <SpotlightCard
         v-for="cat in categories"
         :key="cat.id"
         :to="`/categories/${cat.slug}`"
-        class="apple-card apple-card-interactive category-card"
+        interactive
+        padding="28px 30px"
+        class="category-card"
       >
         <div class="cat-top">
           <h2>{{ cat.name }}</h2>
@@ -20,7 +23,7 @@
         </div>
         <p class="desc">{{ cat.description || '浏览该分类下的全部公开文章。' }}</p>
         <span class="cat-more">查看文章 ›</span>
-      </router-link>
+      </SpotlightCard>
     </div>
   </div>
 </template>
@@ -28,6 +31,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { categoryApi } from '@/api'
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
 
 const categories = ref<any[]>([])
 const loading = ref(true)
@@ -42,17 +46,22 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.categories-page h1 {
+  margin-top: 8px;
+}
+
 .category-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 22px;
 }
 
 .category-card {
-  display: flex;
-  flex-direction: column;
+  height: 100%;
+}
+
+.category-card :deep(.spotlight-inner) {
   gap: 12px;
-  color: var(--text-primary);
 }
 
 .cat-top {

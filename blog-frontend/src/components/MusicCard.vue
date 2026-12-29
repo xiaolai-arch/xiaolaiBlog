@@ -1,8 +1,13 @@
 <template>
-  <div class="music-card" @click="enter" role="link" aria-label="进入音乐书架页" tabindex="0" @keydown.enter="enter">
-    <!-- 纯展示：迷你书架，聚光灯自动轮播，无播放控件 -->
-    <div class="showcase">
-      <div class="mini-shelf">
+  <SpotlightCard
+    to="/music"
+    interactive
+    padding="0"
+    class="music-bento-card"
+    aria-label="进入音乐书架页"
+  >
+    <div class="music-stage">
+      <div v-if="displaySongs.length" class="mini-shelf">
         <div
           v-for="(s, i) in displaySongs"
           :key="s.id ?? i"
@@ -16,28 +21,31 @@
           </span>
         </div>
       </div>
+      <div v-else class="music-empty">
+        <span class="empty-disc" aria-hidden="true">♪</span>
+      </div>
 
-      <Transition name="songfade" mode="out-in">
-        <p class="featured-song" :key="featured">
+      <Transition v-if="displaySongs.length" name="songfade" mode="out-in">
+        <div class="featured-song" :key="featured">
           <span class="f-title">{{ featuredSong.title }}</span>
-          <span class="f-artist">{{ featuredSong.artist }}</span>
-        </p>
+          <span class="f-artist">{{ featuredSong.artist || '收藏曲目' }}</span>
+        </div>
       </Transition>
     </div>
 
-    <div class="card-caption">
-      <p class="caption-title">
-        <span>我喜欢的音乐</span>
-        <span class="tp-year"> • {{ songs.length }} 首</span>
-      </p>
-      <span class="caption-more">进入音乐书架</span>
+    <div class="music-meta">
+      <div>
+        <p class="music-title">音乐书架</p>
+        <p class="music-sub">{{ songs.length ? `${songs.length} 首收藏 · 支持歌词面板` : '专辑书墙与播放体验' }}</p>
+      </div>
+      <span class="music-go" aria-hidden="true">↗</span>
     </div>
-  </div>
+  </SpotlightCard>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
 
 interface Song {
   id?: number
@@ -46,17 +54,10 @@ interface Song {
   cover?: string
 }
 
-const router = useRouter()
-
-function enter() {
-  router.push('/music')
-}
-
 const songs = ref<Song[]>([])
 const featured = ref(0)
 
-/* 书架展示全部歌曲（最多 8 本，4×2 小书封，同图书页的密集书架感）；聚光灯每 2s 轮一首 */
-const displaySongs = computed(() => songs.value.slice(0, 8))
+const displaySongs = computed(() => songs.value.slice(0, 6))
 const featuredSong = computed(
   () => displaySongs.value[featured.value] || { title: '', artist: '' },
 )
@@ -75,11 +76,13 @@ onMounted(async () => {
         cover: m.coverUrl || '',
       }))
     }
-  } catch (_) {}
+  } catch {
+    // Use empty visual fallback
+  }
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && displaySongs.value.length > 1) {
     timer = window.setInterval(() => {
       featured.value = (featured.value + 1) % displaySongs.value.length
-    }, 2000)
+    }, 2200)
   }
 })
 
@@ -89,78 +92,47 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.music-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  cursor: pointer;
-  animation: musicCardEnter 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 240ms both;
+.music-bento-card {
+  height: 100%;
+  min-height: 296px;
 }
 
-/* 浅色展示面（与胶片图集卡同系的纸感浅底） */
-.showcase {
+.music-stage {
   position: relative;
   flex: 1;
-  min-height: 300px;
+  min-height: 212px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 20px;
-  padding: 20px 22px;
-  border-radius: 26px;
-  overflow: hidden;
-  isolation: isolate;
-  color: #18181b;
-  background: linear-gradient(175deg, #fbfbfa, #f6f6f4 55%, #f2f2ef);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 12px 34px rgba(24, 24, 27, 0.08);
+  gap: 16px;
+  padding: 22px 20px 16px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--bg-secondary) 72%, var(--card-bg)), var(--bg-primary));
+  border-bottom: 1px solid var(--glass-ring);
 }
 
-[data-theme='dark'] .showcase {
-  color: #f4f4f5;
-  background: linear-gradient(175deg, #232326, #1f1f22 55%, #26262a);
-}
-
-.showcase::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgba(24, 24, 27, 0.06);
-  border-radius: 26px;
-  pointer-events: none;
-}
-
-[data-theme='dark'] .showcase::after {
-  border-color: rgba(255, 255, 255, 0.07);
-}
-
-/* ============ 迷你书架：4×2 小书封（同 /music 书架的密集感） ============ */
 .mini-shelf {
   display: grid;
-  grid-template-columns: repeat(4, 104px);
+  grid-template-columns: repeat(3, minmax(0, 74px));
   justify-content: center;
-  gap: 18px 12px;
+  gap: 12px;
 }
 
 .mini-book {
   position: relative;
   aspect-ratio: 2 / 3;
-  border-radius: 2.5px;
+  border-radius: 5px;
   overflow: hidden;
-  background: linear-gradient(150deg, #e4e4e7, #d4d4d8 60%, #c9c9ce);
-  box-shadow: 0 3px 10px rgba(24, 24, 27, 0.14);
-  opacity: 0.82;
-  transform: translateY(0);
+  background: var(--bg-secondary);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+  opacity: 0.78;
   transition:
-    opacity 0.6s ease,
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.6s ease;
+    opacity 460ms ease,
+    transform 520ms var(--ease-spring),
+    box-shadow 460ms ease;
 }
 
 [data-theme='dark'] .mini-book {
-  background: linear-gradient(150deg, #2c2c31, #26262b 60%, #202024);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
 }
 
 .mini-book img {
@@ -178,39 +150,31 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
-  color: rgba(24, 24, 27, 0.35);
+  color: var(--text-muted);
 }
 
-/* 聚光灯：上提、放大、点亮（浅色下靠白描边+更深投影突出） */
 .mini-book.featured {
   opacity: 1;
-  transform: translateY(-7px) scale(1.05);
+  transform: translateY(-6px) scale(1.06);
   box-shadow:
-    0 0 0 3px #fff,
-    0 8px 20px rgba(24, 24, 27, 0.22);
+    0 0 0 2.5px var(--card-bg),
+    0 10px 24px rgba(0, 113, 227, 0.22);
   z-index: 2;
 }
 
-[data-theme='dark'] .mini-book.featured {
-  box-shadow:
-    0 0 0 3px #1c1c20,
-    0 9px 22px rgba(0, 0, 0, 0.5);
-}
-
-/* 封面右下角均衡器角标 */
 .mini-eq {
   position: absolute;
-  right: 5px;
-  bottom: 5px;
+  right: 4px;
+  bottom: 4px;
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 9px;
+  height: 11px;
   padding: 2.5px 4px;
   border-radius: 999px;
-  background: rgba(24, 24, 27, 0.55);
+  background: rgba(15, 23, 42, 0.62);
   backdrop-filter: blur(4px);
 }
 
@@ -227,34 +191,48 @@ onBeforeUnmount(() => {
   50% { height: 100%; }
 }
 
-/* ============ 轮播中的歌曲名 ============ */
-.featured-song {
-  margin: 0;
+.music-empty {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-align: center;
-  min-height: 40px;
+  align-items: center;
   justify-content: center;
+  min-height: 140px;
+}
+
+.empty-disc {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  color: var(--accent-color);
+  background: var(--accent-soft);
+  border: 1px solid var(--glass-spot-edge);
+}
+
+.featured-song {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  min-height: 22px;
+  text-align: center;
 }
 
 .f-title {
-  font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: #18181b;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-[data-theme='dark'] .f-title {
-  color: #f4f4f5;
+  max-width: 62%;
 }
 
 .f-artist {
-  font-size: 12.5px;
-  color: #a1a1aa;
+  font-size: 12px;
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -262,98 +240,66 @@ onBeforeUnmount(() => {
 
 .songfade-enter-active,
 .songfade-leave-active {
-  transition: opacity 0.45s ease, transform 0.45s ease;
+  transition: opacity 320ms ease, transform 320ms ease;
 }
 
 .songfade-enter-from {
   opacity: 0;
-  transform: translateY(5px);
+  transform: translateY(4px);
 }
 
 .songfade-leave-to {
   opacity: 0;
-  transform: translateY(-5px);
+  transform: translateY(-4px);
 }
 
-/* ============ 说明行：隐式显示，悬停卡片时浮现 ============ */
-.card-caption {
+.music-meta {
   display: flex;
-  align-items: flex-start;
-  width: 100%;
-  padding: 0 13px;
-  margin: -6px 0 2px;
-  font-size: 16px;
-  line-height: 1.375;
-  letter-spacing: 0.005em;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 18px;
 }
 
-.music-card:hover .card-caption,
-.music-card:focus-visible .card-caption {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.caption-title {
-  color: #18181b;
-  font-weight: 500;
-}
-
-[data-theme='dark'] .caption-title {
+.music-title {
+  font-size: 15.5px;
+  font-weight: 600;
   color: var(--text-primary);
+  line-height: 1.3;
 }
 
-.tp-year {
-  color: #a1a1aa;
+.music-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--text-muted);
 }
 
-.caption-more {
-  margin-left: auto;
-  color: #60a5fa;
-  white-space: nowrap;
+.music-go {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  border: 1px solid var(--glass-ring);
+  flex-shrink: 0;
+  transition: transform 240ms var(--ease-spring), color 220ms ease, background-color 220ms ease;
 }
 
-@keyframes musicCardEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+.music-bento-card:hover .music-go {
+  transform: translate(2px, -2px);
+  color: var(--accent-color);
+  background: var(--accent-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .music-card {
-    animation: none;
-  }
-  .mini-book {
-    transition: none;
-  }
+  .mini-book,
   .mini-eq i {
-    animation: none;
-  }
-  .songfade-enter-active,
-  .songfade-leave-active {
-    transition: none;
-  }
-}
-
-/* ============ 移动端：触屏无悬停，说明行常显 ============ */
-@media (max-width: 768px) {
-  .mini-shelf {
-    grid-template-columns: repeat(4, 1fr);
-    max-width: 440px;
-    width: 100%;
-    margin: 0 auto;
-  }
-
-  .card-caption {
-    opacity: 1;
-    transform: none;
+    transition: none !important;
+    animation: none !important;
   }
 }
 </style>

@@ -2,6 +2,7 @@ package com.xiaolai.blog.controller.front;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xiaolai.blog.common.response.Result;
+import com.xiaolai.blog.common.security.UploadSecurity;
 import com.xiaolai.blog.entity.Media;
 import com.xiaolai.blog.mapper.MediaMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.time.Month;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -68,10 +69,9 @@ public class FilmPhotosController {
 
     /// 读上传文件的真实宽高（读失败回退 3:2）
     private double aspectRatioOf(Media m) {
-        if (m.getUrl() == null || !m.getUrl().startsWith("/uploads/")) return 1.5;
-        try (ImageInputStream in = ImageIO.createImageInputStream(
-                Paths.get(uploadPath).toAbsolutePath().normalize()
-                        .resolve(m.getUrl().substring("/uploads/".length())).toFile())) {
+        Path imagePath = UploadSecurity.resolveUploadPath(uploadPath, m.getUrl());
+        if (imagePath == null) return 1.5;
+        try (ImageInputStream in = ImageIO.createImageInputStream(imagePath.toFile())) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
             if (readers.hasNext()) {
                 ImageReader r = readers.next();

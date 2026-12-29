@@ -1,159 +1,247 @@
 <template>
-  <div
-    class="film-card"
-    @click="enter"
-    role="link"
+  <SpotlightCard
+    to="/film"
+    interactive
+    padding="0"
+    class="film-bento-card"
     aria-label="进入胶片图集页"
-    tabindex="0"
-    @keydown.enter="enter"
   >
-    <!-- 媒体区即真正的 /film 页实时缩微预览：所见即所得，与点进去的页面一模一样 -->
-    <div class="stage">
-      <LivePreview
-        :active="ready"
-        src="/film"
-        title="胶片图集实时预览"
-        :preview-w="1280"
-        :preview-h="800"
-        :scroll-speed="98"
-      />
+    <div class="film-stage">
+      <div class="film-sprockets top" aria-hidden="true">
+        <i v-for="n in 9" :key="'t' + n"></i>
+      </div>
+
+      <div v-if="photos.length" class="film-stack">
+        <div
+          v-for="(p, i) in previewPhotos"
+          :key="p.id ?? i"
+          class="film-frame"
+          :class="`pos-${i}`"
+        >
+          <img :src="p.url" :alt="p.title || p.originalName || '胶片照片'" loading="lazy" />
+        </div>
+      </div>
+      <div v-else class="film-placeholder" aria-hidden="true">
+        <span class="ph-ring"></span>
+        <span class="ph-label">35MM FILM</span>
+      </div>
+
+      <div class="film-sprockets bottom" aria-hidden="true">
+        <i v-for="n in 9" :key="'b' + n"></i>
+      </div>
     </div>
 
-    <div class="card-caption">
-      <p class="caption-title">
-        <span>我的图集</span>
-        <span class="tp-year"> • {{ count }} 张</span>
-      </p>
-      <span class="caption-more">进入图集</span>
+    <div class="film-meta">
+      <div>
+        <p class="film-title">胶片图集</p>
+        <p class="film-sub">{{ total > 0 ? `${total} 张影像 · 滚动式显影` : '滚动驱动沉浸式相册' }}</p>
+      </div>
+      <span class="film-go" aria-hidden="true">↗</span>
     </div>
-  </div>
+  </SpotlightCard>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
-import LivePreview from '@/components/LivePreview.vue'
+import { computed, ref, onMounted } from 'vue'
+import { galleryApi } from '@/api'
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
 
-const router = useRouter()
-const count = ref(0)
-const ready = ref(false)
-let rafId: number | null = null
-
-function enter() {
-  router.push('/film')
+interface FilmPhoto {
+  id?: number
+  url: string
+  title?: string | null
+  originalName?: string
 }
 
-onMounted(async () => {
-  rafId = window.requestAnimationFrame(() => {
-    rafId = null
-    ready.value = true
-  })
-  try {
-    const res = await fetch('/api/v1/gallery/images?page=1&size=1')
-    const body = await res.json()
-    if (body?.code === 200) count.value = body.data?.total ?? 0
-  } catch (_) {}
-})
+const photos = ref<FilmPhoto[]>([])
+const total = ref(0)
 
-onBeforeUnmount(() => {
-  if (rafId !== null) window.cancelAnimationFrame(rafId)
+const previewPhotos = computed(() => photos.value.slice(0, 3))
+
+onMounted(async () => {
+  try {
+    const res = await galleryApi.getImages({ page: 1, size: 6 })
+    if (res.data?.code === 200) {
+      photos.value = res.data.data?.list || []
+      total.value = res.data.data?.total ?? photos.value.length
+    }
+  } catch {
+    // Graceful placeholder fallback
+  }
 })
 </script>
 
 <style scoped>
-.film-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  cursor: pointer;
-  animation: filmCardEnter 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 300ms both;
+.film-bento-card {
+  height: 100%;
+  min-height: 296px;
 }
 
-/* 浅色舞台：承载 /film 实时预览 */
-.stage {
+.film-stage {
   position: relative;
   flex: 1;
-  min-height: 300px;
-  border-radius: 26px;
-  overflow: hidden;
-  isolation: isolate;
-  background: linear-gradient(175deg, #fbfbfa, #f6f6f4 55%, #f2f2ef);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 12px 34px rgba(24, 24, 27, 0.08);
-}
-
-[data-theme='dark'] .stage {
-  background: linear-gradient(175deg, #232326, #1f1f22 55%, #26262a);
-}
-
-.stage::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgba(24, 24, 27, 0.06);
-  border-radius: 26px;
-  pointer-events: none;
-}
-
-[data-theme='dark'] .stage::after {
-  border-color: rgba(255, 255, 255, 0.07);
-}
-
-/* ============ 说明行：隐式显示，悬停卡片时浮现（同音乐卡） ============ */
-.card-caption {
+  min-height: 212px;
+  padding: 26px 20px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(155deg, #1b1b1f 0%, #26252c 55%, #161619 100%);
+}
+
+.film-sprockets {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  opacity: 0.28;
+}
+
+.film-sprockets.top {
+  top: 10px;
+}
+
+.film-sprockets.bottom {
+  bottom: 10px;
+}
+
+.film-sprockets i {
+  width: 12px;
+  height: 7px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.film-stack {
+  position: relative;
   width: 100%;
-  padding: 0 13px;
-  margin: -6px 0 2px;
-  font-size: 16px;
-  line-height: 1.375;
-  letter-spacing: 0.005em;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+  height: 164px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.film-card:hover .card-caption,
-.film-card:focus-visible .card-caption {
-  opacity: 1;
-  transform: translateY(0);
+.film-frame {
+  position: absolute;
+  width: 124px;
+  height: 152px;
+  border-radius: 10px;
+  padding: 5px 5px 14px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  transition: transform 460ms var(--ease-spring), opacity 320ms ease;
+  overflow: hidden;
 }
 
-.caption-title {
-  color: #18181b;
-  font-weight: 500;
+.film-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
 }
 
-[data-theme='dark'] .caption-title {
+.film-frame.pos-0 {
+  transform: translate3d(-44px, 6px, 0) rotate(-10deg) scale(0.92);
+  z-index: 1;
+}
+
+.film-frame.pos-1 {
+  transform: translate3d(0, -4px, 0) rotate(-1deg) scale(1);
+  z-index: 3;
+}
+
+.film-frame.pos-2 {
+  transform: translate3d(44px, 8px, 0) rotate(9deg) scale(0.92);
+  z-index: 2;
+}
+
+.film-bento-card:hover .film-frame.pos-0 {
+  transform: translate3d(-66px, 0, 0) rotate(-15deg) scale(0.95);
+}
+
+.film-bento-card:hover .film-frame.pos-1 {
+  transform: translate3d(0, -10px, 0) rotate(0deg) scale(1.04);
+}
+
+.film-bento-card:hover .film-frame.pos-2 {
+  transform: translate3d(66px, 2px, 0) rotate(14deg) scale(0.95);
+}
+
+.film-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.ph-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.08);
+}
+
+.ph-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.film-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 18px;
+}
+
+.film-title {
+  font-size: 15.5px;
+  font-weight: 600;
   color: var(--text-primary);
+  line-height: 1.3;
 }
 
-.tp-year {
-  color: #a1a1aa;
+.film-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--text-muted);
 }
 
-.caption-more {
-  margin-left: auto;
-  color: #60a5fa;
-  white-space: nowrap;
+.film-go {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  border: 1px solid var(--glass-ring);
+  flex-shrink: 0;
+  transition: transform 240ms var(--ease-spring), color 220ms ease, background-color 220ms ease;
 }
 
-@keyframes filmCardEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+.film-bento-card:hover .film-go {
+  transform: translate(2px, -2px);
+  color: var(--accent-color);
+  background: var(--accent-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .film-card {
-    animation: none;
+  .film-frame {
+    transition: none !important;
+  }
+  .film-bento-card:hover .film-frame.pos-0,
+  .film-bento-card:hover .film-frame.pos-1,
+  .film-bento-card:hover .film-frame.pos-2 {
+    transform: none !important;
   }
 }
 </style>

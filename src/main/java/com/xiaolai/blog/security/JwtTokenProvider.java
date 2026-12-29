@@ -2,11 +2,8 @@ package com.xiaolai.blog.security;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.core.env.Environment;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -15,27 +12,25 @@ import java.util.Date;
 @Component
 public class JwtTokenProvider {
 
-    private static final Logger log = LoggerFactory.getLogger(JwtTokenProvider.class);
-
-    /** application.yml 里的兜底密钥：仅限本地开发；生产必须通过 JWT_SECRET 环境变量覆盖。 */
+    /** Kept only so migration tests can assert that the old repository value is rejected. */
     static final String DEFAULT_DEV_SECRET = "";
 
     private final SecretKey key;
     private final long expiration;
 
     public JwtTokenProvider(@Value("${jwt.secret}") String secret,
-                            @Value("${jwt.expiration}") long expiration,
-                            Environment environment) {
-        if (DEFAULT_DEV_SECRET.equals(secret) && environment.matchesProfiles("prod", "production")) {
-            throw new IllegalStateException("Production requires an independent JWT_SECRET; the development default is forbidden");
+                            @Value("${jwt.expiration}") long expiration) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET must be configured and must not be empty");
         }
         if (DEFAULT_DEV_SECRET.equals(secret)) {
-            log.warn("================================================================");
-            log.warn("JWT 正在使用代码库内置的默认密钥！任何拿到源码的人都能伪造管理员");
-            log.warn("token。生产环境请设置环境变量 JWT_SECRET 为随机长密钥后重启。");
-            log.warn("================================================================");
+            throw new IllegalStateException("The repository JWT secret is forbidden; configure an independent JWT_SECRET");
         }
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (secretBytes.length < 32) {
+            throw new IllegalStateException("JWT_SECRET must contain at least 32 bytes");
+        }
+        this.key = Keys.hmacShaKeyFor(secretBytes);
         this.expiration = expiration;
     }
 

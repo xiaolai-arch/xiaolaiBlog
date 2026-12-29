@@ -1,67 +1,95 @@
 <template>
-  <div class="projects-page apple-container">
-    <header class="apple-page-head page-head">
-      <div>
-        <h1>我的项目</h1>
-        <p>
-          学习路上写过的一些东西，
-          <a v-if="user" :href="user.html_url" target="_blank" rel="noopener">@{{ user.login }}</a>
-          的源码都在 GitHub 上。
+  <div class="projects-page">
+    <div class="projects-inner">
+      <section class="showcase-intro">
+        <div>
+          <span class="editorial-kicker">SELECTED WORK / 04</span>
+          <h1>PROJECTS <sup>↘</sup></h1>
+        </div>
+        <p>把工程、图形和交互放进可以被进入的作品。</p>
+      </section>
+
+      <div class="showcase-grid">
+        <router-link v-for="project in showcaseProjects" :key="project.slug" :to="`/projects/${project.slug}`" class="showcase-card">
+          <div class="showcase-image" :style="{ background: project.theme }">
+            <img :src="project.cover" :alt="project.title" />
+          </div>
+          <div class="showcase-meta">
+            <span>{{ project.stack.join(' · ') }}</span>
+          </div>
+          <h3 class="showcase-heading">
+            <span class="showcase-arrow" aria-hidden="true">→</span>
+            <span class="showcase-title-text">{{ project.title }}</span>
+          </h3>
+        </router-link>
+      </div>
+
+      <section class="oss-section">
+        <div class="oss-head">
+          <div>
+            <span class="editorial-kicker">OPEN SOURCE ARCHIVE</span>
+            <h2>开源仓库</h2>
+          </div>
+          <div v-if="categories.length > 1" class="cat-filter" role="tablist" aria-label="按分类筛选项目">
+            <button
+              type="button"
+              class="filter-pill"
+              :class="{ active: activeCategory === 'ALL' }"
+              @click="activeCategory = 'ALL'"
+            >
+              全部
+            </button>
+            <button
+              v-for="cat in categories"
+              :key="cat"
+              type="button"
+              class="filter-pill"
+              :class="{ active: activeCategory === cat }"
+              @click="activeCategory = cat"
+            >
+              {{ cat }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="loading" class="oss-empty">加载中...</div>
+        <div v-else class="oss-list">
+          <article v-for="(p, idx) in filteredProjects" :key="p.name" class="oss-row">
+            <span class="oss-index">{{ String(idx + 1).padStart(2, '0') }}</span>
+            <div class="oss-main">
+              <div class="oss-title-line">
+                <a class="repo-name" :href="p.url" target="_blank" rel="noopener">{{ p.name }}</a>
+                <span v-if="p.badge" class="repo-badge">{{ p.badge }}</span>
+                <span v-if="p.category" class="repo-cat">{{ p.category }}</span>
+              </div>
+              <p class="repo-desc">{{ p.desc }}</p>
+              <div v-if="p.tags && p.tags.length" class="repo-tags">
+                <span v-for="(t, i) in p.tags" :key="i">{{ t }}</span>
+              </div>
+            </div>
+            <div class="oss-meta">
+              <span class="lang"><i :style="{ background: langColor(p.language) }"></i>{{ p.language || '其他' }}</span>
+              <span class="repo-updated">{{ p.pushedAt }}</span>
+              <a class="repo-github" :href="p.url" target="_blank" rel="noopener">GitHub ↗</a>
+            </div>
+          </article>
+        </div>
+
+        <p class="note">
+          语言 / 更新时间为 GitHub API 数据（{{ updatedAt }} 抓取），项目介绍为手动整理。
+          <a v-if="user" :href="user.html_url" target="_blank" rel="noopener">去 GitHub 看全部仓库 ↗</a>
         </p>
-      </div>
-      <div class="head-stats" v-if="projects.length">
-        <span><strong>{{ projects.length }}</strong> 个项目</span>
-        <span><strong>{{ languages.length }}</strong> 种语言</span>
-      </div>
-    </header>
+      </section>
+    </div>
 
-    <div v-if="loading" class="apple-state-card">加载中...</div>
-    <template v-else>
-      <div class="proj-grid">
-        <article
-          v-for="p in projects"
-          :key="p.name"
-          class="apple-card apple-card-interactive repo-card"
-        >
-          <div class="repo-head">
-            <a class="repo-name" :href="p.url" target="_blank" rel="noopener">
-              {{ p.name }}<span class="ext">↗</span>
-            </a>
-            <span v-if="p.badge" class="repo-badge">{{ p.badge }}</span>
-            <span v-if="p.category" class="repo-cat">{{ p.category }}</span>
-          </div>
-
-          <p class="repo-desc">{{ p.desc }}</p>
-
-          <ul v-if="p.highlights && p.highlights.length" class="repo-highlights">
-            <li v-for="(h, i) in p.highlights" :key="i">{{ h }}</li>
-          </ul>
-
-          <div v-if="p.tags && p.tags.length" class="repo-tags">
-            <span v-for="(t, i) in p.tags" :key="i" class="repo-tag">{{ t }}</span>
-          </div>
-
-          <div class="repo-foot">
-            <span class="lang">
-              <i :style="{ background: langColor(p.language) }"></i>{{ p.language || '其他' }}
-            </span>
-            <span v-if="p.stars" class="stars">★ {{ p.stars }}</span>
-            <span class="repo-updated">更新于 {{ p.pushedAt }}</span>
-            <a class="repo-github" :href="p.url" target="_blank" rel="noopener">GitHub ›</a>
-          </div>
-        </article>
-      </div>
-
-      <footer class="note">
-        语言 / 更新时间为 GitHub API 数据（{{ updatedAt }} 抓取），项目介绍为手动整理。
-        <a v-if="user" :href="user.html_url" target="_blank" rel="noopener">去 GitHub 看全部仓库 ›</a>
-      </footer>
-    </template>
+    <PhysicsCtaPile />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import PhysicsCtaPile from '@/components/motion/PhysicsCtaPile.vue'
+import { showcaseProjects } from '@/data/showcaseProjects'
 
 interface Project {
   name: string
@@ -82,10 +110,16 @@ const loading = ref(true)
 const projects = ref<Project[]>([])
 const user = ref<{ login: string; html_url: string } | null>(null)
 const updatedAt = ref('')
+const activeCategory = ref('ALL')
 
-const languages = computed(() => {
-  const set = new Set(projects.value.map(p => p.language).filter(Boolean))
+const categories = computed(() => {
+  const set = new Set(projects.value.map((p) => p.category).filter(Boolean))
   return [...set]
+})
+
+const filteredProjects = computed(() => {
+  if (activeCategory.value === 'ALL') return projects.value
+  return projects.value.filter((p) => p.category === activeCategory.value)
 })
 
 const LANG_COLORS: Record<string, string> = {
@@ -102,7 +136,7 @@ const LANG_COLORS: Record<string, string> = {
 }
 
 function langColor(lang: string) {
-  return LANG_COLORS[lang] || '#8d8a99'
+  return LANG_COLORS[lang] || '#86868b'
 }
 
 onMounted(async () => {
@@ -112,195 +146,327 @@ onMounted(async () => {
     user.value = data.user || null
     updatedAt.value = data.updatedAt || ''
     projects.value = data.projects || []
-  } catch (_) {}
+  } catch {
+    // Graceful empty state
+  }
   loading.value = false
 })
 </script>
 
 <style scoped>
-.page-head {
+.projects-page {
+  width: 100%;
+  overflow-x: clip;
+}
+
+.projects-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 clamp(22px, 5vw, 72px);
+}
+
+.showcase-intro {
+  margin: 0 0 58px;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   gap: 24px;
 }
 
-.head-stats {
-  flex: none;
-  display: flex;
-  gap: 18px;
-  font-size: 13.5px;
-  color: var(--text-muted);
+.showcase-intro h1 {
+  margin-top: 14px;
+  font: 400 clamp(68px, 11.5vw, 168px) / 0.9 'Space Grotesk', sans-serif;
+  letter-spacing: -0.075em;
+  color: #000;
 }
 
-.head-stats strong {
-  color: var(--text-primary);
-  font-size: 20px;
-  font-weight: 600;
-  margin-right: 3px;
+.showcase-intro h1 sup {
+  font: 400 0.3em 'Space Grotesk', sans-serif;
+  vertical-align: top;
+  color: #1a2ffb;
 }
 
-.proj-grid {
+.showcase-intro p {
+  max-width: 240px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #4a4d5e;
+}
+
+.showcase-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 72px 28px;
+  margin-bottom: 120px;
 }
 
-.repo-card {
-  display: flex;
-  flex-direction: column;
-  padding: 28px 32px;
+.showcase-card {
+  display: block;
+  color: #000 !important;
 }
 
-.repo-head {
+.showcase-image {
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.showcase-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.showcase-card:hover .showcase-image img {
+  transform: scale(1.045);
+}
+
+.showcase-meta {
+  margin-top: 16px;
+  font: 11px 'IBM Plex Mono', monospace;
+  letter-spacing: 0.08em;
+  color: #4a4d5e;
+}
+
+.showcase-heading {
+  margin-top: 9px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  font: 400 clamp(26px, 2.8vw, 42px) / 1.08 'Space Grotesk', sans-serif;
+  letter-spacing: -0.045em;
+  overflow: hidden;
+}
+
+.showcase-arrow {
+  display: inline-block;
+  width: 0;
+  opacity: 0;
+  color: #1a2ffb;
+  transform: translateX(-18px);
+  transition: width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+}
+
+.showcase-title-text {
+  display: inline-block;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.showcase-card:hover .showcase-arrow {
+  width: 1.1em;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.showcase-card:hover .showcase-title-text {
+  transform: translateX(2px);
+}
+
+/* Editorial hairline Open Source Archive */
+.oss-section {
+  padding: 20px 0 90px;
+}
+
+.oss-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.oss-head h2 {
+  margin-top: 10px;
+  font: 400 clamp(38px, 5vw, 68px) / 1 'Space Grotesk', sans-serif;
+  letter-spacing: -0.055em;
+  color: #000;
+}
+
+.cat-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-pill {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: transparent;
+  color: #4a4d5e;
+  font: 500 12px 'IBM Plex Mono', monospace;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.filter-pill:hover {
+  color: #000;
+  border-color: #000;
+}
+
+.filter-pill.active {
+  background: #000;
+  border-color: #000;
+  color: #fff;
+}
+
+.oss-empty {
+  padding: 48px 0;
+  font: 12px 'IBM Plex Mono', monospace;
+  color: #74788b;
+}
+
+.oss-list {
+  display: grid;
+}
+
+.oss-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 220px;
+  gap: 24px;
+  padding: 28px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  align-items: start;
+  transition: background 0.22s ease, padding-inline 0.22s ease;
+}
+
+.oss-row:hover {
+  background: rgba(26, 47, 251, 0.04);
+  padding-inline: 14px;
+}
+
+.oss-index {
+  font: 11px 'IBM Plex Mono', monospace;
+  letter-spacing: 0.08em;
+  color: #74788b;
+  padding-top: 6px;
+}
+
+.oss-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .repo-name {
-  font-size: 19px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font: 400 clamp(22px, 2.2vw, 30px) / 1.15 'Space Grotesk', sans-serif;
+  letter-spacing: -0.03em;
+  color: #000 !important;
 }
 
 .repo-name:hover {
-  color: var(--accent-color);
-}
-
-.ext {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-left: 4px;
+  color: #1a2ffb !important;
 }
 
 .repo-badge {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #ffffff;
-  background: var(--accent-color);
+  font: 500 10.5px 'IBM Plex Mono', monospace;
+  color: #fff;
+  background: #1a2ffb;
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 3px 10px;
 }
 
 .repo-cat {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  background: var(--bg-primary);
+  font: 11px 'IBM Plex Mono', monospace;
+  color: #4a4d5e;
+  border: 1px solid rgba(0, 0, 0, 0.14);
   border-radius: 999px;
   padding: 2px 10px;
 }
 
 .repo-desc {
+  margin-top: 8px;
   font-size: 14.5px;
-  color: var(--text-secondary);
   line-height: 1.65;
-  margin-bottom: 12px;
-}
-
-.repo-highlights {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 14px;
-}
-
-.repo-highlights li {
-  position: relative;
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.7;
-  padding-left: 16px;
-}
-
-.repo-highlights li::before {
-  content: '✓';
-  position: absolute;
-  left: 0;
-  color: #34c759;
-  font-size: 11px;
+  color: #4a4d5e;
+  max-width: 68ch;
 }
 
 .repo-tags {
+  margin-top: 12px;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 16px;
+  gap: 8px;
+  font: 11px 'IBM Plex Mono', monospace;
+  color: #74788b;
 }
 
-.repo-tag {
-  font-size: 11.5px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--bg-primary);
-  color: var(--text-secondary);
+.repo-tags span::after {
+  content: '·';
+  margin-left: 8px;
+  opacity: 0.5;
 }
 
-.repo-foot {
+.repo-tags span:last-child::after {
+  content: '';
+  margin-left: 0;
+}
+
+.oss-meta {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-color);
-  font-size: 12.5px;
-  color: var(--text-muted);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font: 11.5px 'IBM Plex Mono', monospace;
+  color: #74788b;
+  padding-top: 6px;
 }
 
 .lang {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  color: #000;
 }
 
 .lang i {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   display: inline-block;
 }
 
-.stars {
-  color: #f59e0b;
-}
-
-.repo-updated {
-  margin-left: auto;
-}
-
 .repo-github {
-  color: var(--accent-color);
+  color: #1a2ffb !important;
   font-weight: 500;
 }
 
 .note {
-  margin-top: 28px;
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.7;
-  padding: 16px 4px 0;
+  margin-top: 26px;
+  font: 12px/1.7 'IBM Plex Mono', monospace;
+  color: #74788b;
 }
 
 .note a {
+  color: #1a2ffb !important;
   margin-left: 6px;
 }
 
-@media (max-width: 760px) {
-  .page-head {
-    flex-direction: column;
-    align-items: flex-start;
+@media (max-width: 820px) {
+  .showcase-grid {
+    grid-template-columns: 1fr;
+    gap: 52px;
+  }
+  .showcase-intro {
+    display: block;
+  }
+  .showcase-intro p {
+    margin-top: 20px;
+  }
+  .oss-row {
+    grid-template-columns: 1fr;
     gap: 12px;
   }
-
-  .proj-grid {
-    grid-template-columns: 1fr;
+  .oss-meta {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
     gap: 16px;
-  }
-
-  .repo-card {
-    padding: 22px 20px;
   }
 }
 </style>

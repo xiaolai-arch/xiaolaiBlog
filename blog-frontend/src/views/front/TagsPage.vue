@@ -1,6 +1,7 @@
 <template>
   <div class="tags-page apple-container-narrow">
     <header class="apple-page-head">
+      <span class="editorial-kicker">Taxonomy · Tags</span>
       <div class="head-row">
         <h1>标签</h1>
         <span v-if="!loading" class="count-pill">{{ tags.length }} 个</span>
@@ -10,7 +11,7 @@
 
     <div v-if="loading" class="apple-state-card">加载中...</div>
     <div v-else-if="!tags.length" class="apple-state-card">暂无标签。</div>
-    <section v-else class="apple-card tag-card">
+    <SpotlightCard v-else class="tag-card" padding="30px 32px">
       <div class="tag-cloud">
         <router-link
           v-for="tag in tags"
@@ -22,13 +23,14 @@
           <span class="count">{{ tag.articleCount || 0 }}</span>
         </router-link>
       </div>
-    </section>
+    </SpotlightCard>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { tagApi } from '@/api'
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
 
 const tags = ref<any[]>([])
 const loading = ref(true)
@@ -44,6 +46,7 @@ onMounted(async () => {
 
 <style scoped>
 .head-row {
+  margin-top: 8px;
   display: flex;
   align-items: baseline;
   gap: 14px;
@@ -54,10 +57,11 @@ onMounted(async () => {
   font-size: 13px;
   font-weight: 500;
   color: var(--text-secondary);
-  background: var(--card-bg);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-ring);
   padding: 5px 14px;
   border-radius: 999px;
-  box-shadow: var(--apple-shadow-rest);
+  box-shadow: var(--glass-highlight);
 }
 
 .tag-cloud {

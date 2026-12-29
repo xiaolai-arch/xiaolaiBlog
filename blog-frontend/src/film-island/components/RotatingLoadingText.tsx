@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 
 /** Same keyframes / class as Film + the design-system Loading dots specimen (see globals.css). */

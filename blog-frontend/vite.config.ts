@@ -5,10 +5,25 @@ import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import path from 'path'
 
+const stripFramerMotionClientDirective = {
+  name: 'strip-framer-motion-client-directive',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!id.includes('/node_modules/framer-motion/') || !/^['"]use client['"];?\s*/.test(code)) {
+      return null
+    }
+    return {
+      code: code.replace(/^['"]use client['"];?\s*/, ''),
+      map: null,
+    }
+  },
+}
+
 export default defineConfig({
   plugins: [
     vue(),
     tailwindcss(),
+    stripFramerMotionClientDirective,
     // Import only the <el-*> components/directives actually used; the full CSS is still loaded in main.ts.
     Components({
       resolvers: [ElementPlusResolver({ importStyle: false })],

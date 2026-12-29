@@ -1,663 +1,579 @@
 <template>
-  <div class="ml-home">
-    <!-- ============ PageHeader：渐变 + logo + hero 文案 ============ -->
-    <div class="page-header">
-      <div class="grain" aria-hidden="true"></div>
+  <div class="lusion-home" :style="{ '--scene-progress': scrollProgress }">
+    <section id="home-hero" class="act act-1">
+      <p
+        class="hero-title"
+        :style="{
+          transform: `translate3d(0, ${(-heroExitP * 48).toFixed(1)}px, 0)`,
+          opacity: Math.max(0, 1 - heroExitP * 0.92).toFixed(3),
+        }"
+      >
+        打造全栈系统、AI Agent 与实时交互体验的数字工作室
+      </p>
+      <div
+        class="hero-frame"
+        :style="{
+          transform: `translate3d(0, ${(heroExitP * 26).toFixed(1)}px, 0) scale(${(1 - heroExitP * 0.045).toFixed(4)})`,
+        }"
+      >
+        <HeroCrossPhysics />
+      </div>
+      <div
+        class="hero-scroll"
+        :style="{ opacity: Math.max(0, 1 - heroExitP * 1.4).toFixed(3) }"
+      >
+        <div class="hero-scroll-marks"><span>+</span><span>+</span></div>
+        <span>SCROLL TO EXPLORE</span>
+        <div class="hero-scroll-marks"><span>+</span><span>+</span></div>
+      </div>
+    </section>
 
-      <!-- Hero 文案 -->
-      <div class="hero-block">
-        <div class="hero-intro">
-          <div class="hero-avatar">
-            <img :src="avatarUrl" alt="阿咲的头像" />
-          </div>
-          <div class="hero-copy">
-            <p class="hero-name">咲来</p>
-            <p class="hero-role">Java 后端开发者 · AI Agent 学习者</p>
-            <div class="hero-desc">
-              <span>你好！我是阿咲，一名喜欢通过创造学习的软件工程师。</span>
-              <span><br aria-hidden="true" /></span>
-              <span>最近我一直在深入学习 Agent 智能体开发和大型语言模型。</span>
-            </div>
-          </div>
+    <section id="home-reel" class="act act-2">
+      <RibbonStage />
+      <div class="act-two-head">
+        <div>
+          <p class="eyebrow">01 — A DIGITAL PRACTICE</p>
+          <h2>Bold Code,<br />Brought to Life</h2>
+        </div>
+        <div class="act-intro">
+          <p>从 Java 后端到全栈系统，以 AI Agent、实时图形与精确的交互节奏，把复杂想法做成可以被感知的体验。</p>
+          <router-link to="/about" class="round-cta">• ABOUT ME <span>→</span></router-link>
         </div>
       </div>
-
-      <!-- ============ NavigationTabs：Work / Art / About ============ -->
-      <nav class="tabs">
-        <div class="tabs-inner">
-          <router-link to="/" class="tab active">
-            <span>Work</span>
-          </router-link>
-          <router-link to="/gallery" class="tab">
-            <span>Art</span>
-          </router-link>
-          <router-link to="/about" class="tab">
-            <span>About</span>
-          </router-link>
+      <div ref="labStageEl" class="lab-stage">
+        <div class="lab-window-crosses lab-window-crosses-top" aria-hidden="true">
+          <span
+            v-for="n in 5"
+            :key="`top-${n}`"
+            :style="{ transform: `rotate(${((1 - labEnterP) * -90).toFixed(1)}deg)` }"
+          >+</span>
         </div>
-        <div class="tabs-divider"></div>
-      </nav>
-    </div>
-
-    <!-- ============ 项目网格（2 列） ============ -->
-    <div class="project-grid">
-      <component
-        :is="card.to ? 'router-link' : 'div'"
-        v-for="(card, i) in cards"
-        :key="card.title"
-        :to="card.to"
-        class="project-card"
-        :class="{ featured: card.featured }"
-        :style="{ animationDelay: Math.min(i * 60, 300) + 'ms' }"
-      >
         <div
-          class="media"
-          :class="card.grad ? 'grad-' + card.grad : ''"
+          class="lab-window"
+          :style="{
+            transform: `perspective(1400px) rotateX(${((1 - labEnterP) * 14).toFixed(2)}deg) rotateZ(${((1 - labEnterP) * -2.2).toFixed(2)}deg) scale(${(0.86 + labEnterP * 0.14).toFixed(4)})`,
+          }"
         >
-          <!-- live 卡（3D 美术馆）：媒体区为展厅页实时预览，导览运镜与真实操作一致 -->
-          <LivePreview
-            v-if="card.live"
-            :active="liveReady[card.to] === true"
-            :src="card.live"
-            :title="card.title + '实时预览'"
-            :preview-w="1280"
-            :preview-h="800"
-            tour
-            :tour-steps="card.tourSteps"
-            :drift="false"
-          />
-          <video
-            v-else
-            class="media-video"
-            :src="card.video"
-            autoplay
-            muted
-            loop
-            playsinline
-            preload="auto"
-            disablepictureinpicture
-          ></video>
-          <div class="media-ring" aria-hidden="true"></div>
-          <div v-if="card.featured" class="title-pill">
-            <span class="tp-title">{{ card.title }}</span>
-            <span v-if="!card.tryIt" class="tp-year"> • {{ card.year }}</span>
-            <template v-if="card.tryIt">
-              <span class="tp-dot"> • </span>
-              <span class="tp-try">Try It Out</span>
-            </template>
+          <div class="lab-noise"></div>
+          <div class="lab-blue-veil" :style="{ opacity: ((1 - labEnterP) * 0.55).toFixed(3) }"></div>
+          <div class="lab-window-title">
+            ENTER
+            <router-link to="/lab" aria-label="Enter lab"><span>▶</span></router-link>
+            LAB
           </div>
         </div>
-
-        <!-- featured：图片下方一行描述 -->
-        <div v-if="card.featured" class="card-desc">{{ card.desc }}</div>
-
-        <!-- 非 featured：标题行 + Try It Out -->
-        <div v-else class="card-caption">
-          <p class="caption-title">
-            <span>{{ card.title }}</span>
-            <span class="tp-year"> • {{ card.year }}</span>
-          </p>
-          <span class="caption-try">Try It Out</span>
+        <div class="lab-window-crosses lab-window-crosses-bottom" aria-hidden="true">
+          <span
+            v-for="n in 5"
+            :key="`bottom-${n}`"
+            :style="{ transform: `rotate(${((1 - labEnterP) * 90).toFixed(1)}deg)` }"
+          >+</span>
         </div>
-      </component>
+      </div>
+    </section>
 
-      <!-- Blog 小组件：与项目卡同规格的一块，媒体区为归档页实时滚动预览 -->
-      <router-link
-        to="/archives"
-        class="project-card"
-        :style="{ animationDelay: '180ms' }"
-      >
-        <div class="media grad-paper">
-          <LivePreview
-            :active="blogLiveReady"
-            src="/archives"
-            title="博客文章实时预览"
-          />
-          <div class="media-ring" aria-hidden="true"></div>
-        </div>
-        <div class="card-caption">
-          <p class="caption-title">
-            <span>博客文章</span>
-            <span class="tp-year"> • Blog</span>
-          </p>
-          <span class="caption-try">全部文章</span>
-        </div>
-      </router-link>
+    <section id="home-featured" class="act act-3">
+      <div class="section-head">
+        <h2>Featured<br class="desktop-only" /> Work</h2>
+        <p>精选互动实验、3D 展厅<br />与开源工程作品。</p>
+      </div>
+      <div class="work-grid">
+        <router-link v-for="work in works" :key="work.title" :to="work.path" class="work-card">
+          <div class="work-art">
+            <img :src="work.cover" :alt="work.title" />
+          </div>
+          <div class="work-label">{{ work.meta }}</div>
+          <h3 class="work-heading">
+            <span class="work-arrow" aria-hidden="true">→</span>
+            <span class="work-title-text">{{ work.title }}</span>
+          </h3>
+        </router-link>
+      </div>
+      <router-link to="/projects" class="round-cta see-all">• SEE ALL PROJECTS <span>→</span></router-link>
+    </section>
 
-      <!-- 我喜欢的音乐 + 胶片图集：并排的小组件行 -->
-      <MusicCard />
-      <FilmCard />
-    </div>
+    <section id="selected-writing" class="act act-4">
+      <div class="writing-head">
+        <h2>Selected Writing</h2>
+        <router-link to="/archives">• ALL ARTICLES →</router-link>
+      </div>
+      <div v-if="articlesLoading" class="writing-empty">LOADING / CONNECTING TO API</div>
+      <div v-else-if="!articles.length" class="writing-empty">暂无已发布文章。继续构建，稍后再来。</div>
+      <div v-else class="writing-list">
+        <router-link v-for="(article, index) in articles" :key="article.id" :to="`/articles/${article.slug}`" class="writing-row">
+          <span class="writing-index">{{ String(index + 1).padStart(2, '0') }}</span>
+          <strong>{{ article.title }}</strong>
+          <span class="writing-meta">{{ article.categoryName || 'ENGINEERING' }} · {{ formatDate(article.createTime) }}</span>
+          <b>↗</b>
+        </router-link>
+      </div>
+    </section>
+
+    <section id="home-portal-bridge" ref="portalBridgeEl" class="portal-bridge" aria-hidden="true">
+      <div
+        class="portal-mint-arc"
+        :style="{
+          opacity: Math.max(0, (1 - portalExpandP * 0.92) * 0.85).toFixed(3),
+          transform: `translate(-50%, ${(-portalExpandP * 60).toFixed(1)}px) rotate(${(-3 + portalExpandP * 3).toFixed(2)}deg) scale(${(0.92 + portalExpandP * 0.14).toFixed(3)})`,
+        }"
+      ></div>
+      <div
+        class="portal-dark-slab"
+        :style="{
+          borderRadius: `${((1 - portalExpandP) * 28).toFixed(1)}px`,
+          transform: `perspective(1300px) rotateX(${((1 - portalExpandP) * 10).toFixed(2)}deg) rotateZ(${((1 - portalExpandP) * -2.5).toFixed(2)}deg) scaleX(${(0.74 + portalExpandP * 0.26).toFixed(4)})`,
+        }"
+      ></div>
+    </section>
+
+    <section id="home-goal" ref="goalEl" class="act act-5">
+      <div class="act-5-stage">
+        <div class="act-5-layer" :style="{ opacity: prismOpacity.toFixed(3) }">
+          <DarkPrismStage :progress="goalP" />
+        </div>
+        <div class="act-5-layer" :style="{ opacity: tunnelOpacity.toFixed(3) }">
+          <TunnelVortexStage :progress="goalP" />
+        </div>
+        <div
+          class="goal-copy"
+          :style="{
+            opacity: copyOpacity.toFixed(3),
+            transform: `scale(${copyScale.toFixed(4)})`,
+            letterSpacing: `${copyTracking.toFixed(4)}em`,
+            visibility: copyOpacity < 0.01 ? 'hidden' : 'visible',
+          }"
+        >
+          <span>STEP INTO CODE</span>
+          <span>AND LET YOUR</span>
+          <span>IDEAS RUN WILD</span>
+        </div>
+        <div class="goal-meta" :style="{ opacity: Math.max(0, 1 - Math.max(0, (goalP - 0.78) * 5)).toFixed(3) }">
+          <span>05 / 06</span>
+          <span>{{ goalP > 0.76 ? 'VORTEX STAGE · ELECTRIC BLUE' : goalP > 0.42 ? 'TUNNEL STAGE · REALTIME' : 'PRISM STAGE · REALTIME' }}</span>
+        </div>
+      </div>
+    </section>
+
+    <StickerBurstCta />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
-import LivePreview, { type TourStep } from '@/components/LivePreview.vue'
-import MusicCard from '@/components/MusicCard.vue'
-import FilmCard from '@/components/FilmCard.vue'
-import avatarUrl from '@/assets/avatar.png'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import dayjs from 'dayjs'
+import { articleApi } from '@/api'
+import DarkPrismStage from '@/components/motion/DarkPrismStage.vue'
+import HeroCrossPhysics from '@/components/motion/HeroCrossPhysics.vue'
+import RibbonStage from '@/components/motion/RibbonStage.vue'
+import TunnelVortexStage from '@/components/motion/TunnelVortexStage.vue'
+import StickerBurstCta from '@/components/motion/StickerBurstCta.vue'
+import { onScrollFrame } from '@/composables/useLusionScroll'
+import { showcaseProjects } from '@/data/showcaseProjects'
 
-
-/* Blog 卡：错峰自动挂载，纯展示自动巡览 */
-const blogLiveReady = ref(false)
-
-/* live 卡（3D 展厅 / 拍立得）：错峰自动挂载，纯展示自动导览 */
-const liveReady = reactive<Record<string, boolean>>({})
-
-/* 拍立得卡导览脚本：依次点过七种机身色，循环往复 */
-const POLAROID_TOUR_STEPS: TourStep[] = [
-  'Red', 'Orange', 'Yellow', 'Green', 'Cyan', 'Blue', 'Purple',
-].map((name) => ({ sel: `[aria-label="Select ${name} color"]`, holdMs: 1600 }))
-
-interface HomeCard {
+interface ArticleSummary {
+  id: number
   title: string
-  year: string
-  desc: string
-  to: string
-  grad?: string
-  /** 预录演示视频（无 live 时使用） */
-  video?: string
-  /** 实时预览路由（优先于 video） */
-  live?: string
-  /** 自定义导览脚本（live 卡在 tour 模式下按步点击页内控件） */
-  tourSteps?: TourStep[]
-  featured: boolean
-  tryIt?: boolean
+  slug: string
+  categoryName?: string
+  createTime: string
 }
 
-const cards: HomeCard[] = [
-  {
-    title: '3D 美术馆',
-    year: 'NEW',
-    desc: '',
-    to: '/gallery/3d',
-    grad: 'sky',
-    // 预录 webm 换成展厅页实时预览：画面永远与真实页面一致，运镜走页面自身导览
-    live: '/gallery/3d',
-    featured: false,
-    tryIt: true,
-  },
-  {
-    title: '拍立得工作室',
-    year: 'NEW',
-    desc: '',
-    to: '/toys/polaroid',
-    // 实时预览 + 自动换色演示：和真实页面一模一样的定制器在跑
-    live: '/toys/polaroid',
-    tourSteps: POLAROID_TOUR_STEPS,
-    featured: false,
-    tryIt: true,
-  },
-  {
-    title: '数字速写本',
-    year: 'NEW',
-    desc: '',
-    to: '/toys/sketchbook',
-    grad: 'rose',
-    video: '/videos/sketchbook.webm',
-    featured: false,
-    tryIt: true,
-  },
-]
+const labStageEl = ref<HTMLElement | null>(null)
+const portalBridgeEl = ref<HTMLElement | null>(null)
+const goalEl = ref<HTMLElement | null>(null)
 
-const mountTimers: number[] = []
+const articles = ref<ArticleSummary[]>([])
+const articlesLoading = ref(true)
+const scrollProgress = ref(0)
+const heroExitP = ref(0)
+const labEnterP = ref(0)
+const portalExpandP = ref(0)
+const goalP = ref(0)
 
-onMounted(() => {
-  mountTimers.push(
-    window.setTimeout(() => {
-      blogLiveReady.value = true
-    }, 600),
-    window.setTimeout(() => {
-      liveReady['/gallery/3d'] = true
-    }, 1200),
-    window.setTimeout(() => {
-      liveReady['/toys/polaroid'] = true
-    }, 1800),
-  )
+let offScrollFrame: (() => void) | undefined
+
+const works = showcaseProjects.map((project) => ({
+  path: `/projects/${project.slug}`,
+  title: project.title,
+  meta: project.stack.join(' · '),
+  cover: project.cover,
+}))
+
+function clamp01(value: number) {
+  return Math.max(0, Math.min(1, value))
+}
+
+function smoothstep(value: number) {
+  const t = clamp01(value)
+  return t * t * (3 - 2 * t)
+}
+
+function mixColor(amount: number) {
+  const from = [240, 241, 250]
+  const to = [0, 0, 0]
+  const ch = (i: number) => Math.round(from[i] + (to[i] - from[i]) * amount)
+  return `rgb(${ch(0)}, ${ch(1)}, ${ch(2)})`
+}
+
+// 4 strictly non-overlapping cinematic beats across #home-goal (360vh sticky)
+const prismOpacity = computed(() => {
+  if (goalP.value <= 0.28) return 1
+  if (goalP.value >= 0.44) return 0
+  return 1 - smoothstep((goalP.value - 0.28) / 0.16)
 })
 
-onBeforeUnmount(() => {
-  for (const id of mountTimers) window.clearTimeout(id)
-  mountTimers.length = 0
+const tunnelOpacity = computed(() => {
+  if (goalP.value <= 0.30) return 0
+  if (goalP.value >= 0.46) return 1
+  return smoothstep((goalP.value - 0.30) / 0.16)
 })
 
+const copyZoomT = computed(() => clamp01((goalP.value - 0.28) / 0.18))
+const copyScale = computed(() => 1 + copyZoomT.value * copyZoomT.value * 3.5)
+const copyTracking = computed(() => -0.07 + copyZoomT.value * 0.19)
+const copyOpacity = computed(() => {
+  if (goalP.value <= 0.28) return 1
+  if (goalP.value >= 0.44) return 0
+  return clamp01(1 - copyZoomT.value * 1.18)
+})
+
+function formatDate(value: string) {
+  return value ? dayjs(value).format('YYYY-MM-DD') : '—'
+}
+
+function syncScenes(scrollY: number, docProgress: number) {
+  const vh = Math.max(1, window.innerHeight)
+  scrollProgress.value = docProgress
+
+  heroExitP.value = clamp01(scrollY / (vh * 0.85))
+
+  if (labStageEl.value) {
+    const rect = labStageEl.value.getBoundingClientRect()
+    const raw = (vh * 0.95 - rect.top) / (vh * 0.81)
+    labEnterP.value = smoothstep(raw)
+  }
+
+  let darkness = 0
+  if (portalBridgeEl.value) {
+    const pRect = portalBridgeEl.value.getBoundingClientRect()
+    const pRaw = (vh * 0.92 - pRect.top) / (vh * 0.86)
+    portalExpandP.value = smoothstep(pRaw)
+    darkness = portalExpandP.value
+  }
+
+  if (goalEl.value) {
+    const gRect = goalEl.value.getBoundingClientRect()
+    const span = Math.max(1, gRect.height - vh)
+    goalP.value = clamp01(-gRect.top / span)
+    if (gRect.top <= vh * 0.06) {
+      darkness = 1
+    }
+  }
+
+  document.documentElement.style.setProperty('--lusion-darkness', darkness.toFixed(3))
+  document.documentElement.style.setProperty('--lusion-scene-bg', mixColor(darkness))
+}
+
+onMounted(async () => {
+  offScrollFrame = onScrollFrame(({ scrollY, progress }) => {
+    syncScenes(scrollY, progress)
+  })
+  try {
+    const response = await articleApi.getList({ page: 1, size: 5 })
+    if (response.data?.code === 200) articles.value = response.data.data?.list || []
+  } catch {
+    // Graceful offline state
+  } finally {
+    articlesLoading.value = false
+  }
+})
+
+onUnmounted(() => {
+  offScrollFrame?.()
+  document.documentElement.style.removeProperty('--lusion-darkness')
+  document.documentElement.style.removeProperty('--lusion-scene-bg')
+})
 </script>
 
 <style scoped>
-/* ============ PageHeader ============ */
-.page-header {
+.lusion-home {
+  --ink: #000;
+  --paper: #f0f1fa;
+  --blue: #1a2ffb;
+  --mono: 'IBM Plex Mono', monospace;
   position: relative;
-  background: linear-gradient(
-    190deg,
-    #d5e0ff 0%,
-    #d5e0ff 8%,
-    #e2eaff 15%,
-    #f5e2ff 22%,
-    #fde9fa 28%,
-    #fff5fc 35%,
-    #fffeff 42%,
-    var(--bg-primary) 55%,
-    var(--bg-primary) 100%
-  );
-  overflow: hidden;
+  overflow-x: clip;
+  background: var(--lusion-scene-bg, var(--paper));
+  color: var(--ink);
 }
 
-[data-theme='dark'] .page-header {
-  background: linear-gradient(
-    190deg,
-    #1c2333 0%,
-    #1c2333 10%,
-    #232036 20%,
-    #2a2138 28%,
-    var(--bg-primary) 55%,
-    var(--bg-primary) 100%
-  );
-}
-
-/* 噪点纹理（对标原站 grain overlay） */
-.grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.05'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.hero-block {
-  position: relative;
-  z-index: 2;
-  padding: 56px 64px 0;
-  min-height: 216px;
-}
-
-.hero-intro {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.hero-avatar {
-  width: 104px;
-  height: 104px;
-  flex: 0 0 auto;
-  overflow: hidden;
-  border: 4px solid rgba(255, 255, 255, 0.72);
-  border-radius: 50%;
-  box-shadow: 0 10px 28px rgba(126, 99, 160, 0.16);
-  animation: heroFadeUp 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
-}
-
-.hero-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.hero-copy {
-  min-width: 0;
-}
-
-.hero-name {
-  font-family: var(--font-display);
-  font-size: 36px;
-  font-weight: 500;
-  line-height: 1.5;
-  letter-spacing: 0.0125em;
-  color: #3f3f46;
-  animation: heroFadeUp 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
-}
-
-.hero-role {
-  margin-top: 2px;
-  color: #71717a;
-  font-size: 16px;
-  letter-spacing: 0.02em;
-  animation: heroFadeUp 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 60ms both;
-}
-
-[data-theme='dark'] .hero-role {
-  color: #b4b0bc;
-}
-
-[data-theme='dark'] .hero-name {
-  color: var(--text-primary);
-}
-
-.hero-desc {
-  font-family: var(--font-body);
-  font-size: 18px;
+.act { position: relative; padding-inline: clamp(22px, 6vw, 88px); }
+.act-1 { min-height: 100vh; padding-top: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hero-title {
+  max-width: 680px;
+  margin: 0 auto 40px;
+  text-align: center;
+  font-size: clamp(22px, 2.5vw, 38px);
+  line-height: 1.12;
   font-weight: 400;
-  letter-spacing: 0.025em;
-  line-height: 1.5;
-  color: #a1a1aa;
-  margin-top: 10px;
-  white-space: pre-wrap;
-  animation: heroFadeUp 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 120ms both;
+  letter-spacing: -0.045em;
+  perspective: 700px;
+  animation: hero-in 1s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  will-change: transform, opacity;
 }
-
-[data-theme='dark'] .hero-desc {
-  color: #8d8a96;
-}
-
-.hero-link {
-  color: #71717a !important;
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: #d4d4d8;
-  text-underline-offset: 3px;
-  transition: color 0.2s;
-}
-
-.hero-link:hover {
-  color: #3f3f46 !important;
-}
-
-[data-theme='dark'] .hero-link:hover {
-  color: var(--text-primary) !important;
-}
-
-/* ============ NavigationTabs ============ */
-.tabs {
+.hero-frame {
   position: relative;
-  z-index: 2;
-  padding: 16px 64px 16px;
-}
-
-.tabs-inner {
-  display: flex;
-  gap: 4px;
-  align-items: flex-start;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px 14px 4px;
-  border-radius: 999px;
-  position: relative;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 0.005em;
-  color: #a1a1aa;
-  white-space: nowrap;
-  transition: color 0.2s ease-out;
-}
-
-.tab:hover {
-  color: #52525b;
-}
-
-.tab.active {
-  color: #52525b;
-}
-
-.tab.active::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: rgba(228, 228, 234, 0.6);
-  backdrop-filter: blur(8px);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.03),
-    0 4px 14px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  z-index: -1;
-}
-
-.tabs-divider {
-  margin-top: 12px;
-  height: 1px;
-  background: var(--border-color);
-}
-
-/* ============ 项目网格（两个一排） ============ */
-.project-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 24px;
-  padding: 48px 64px 8px;
-}
-
-.project-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  cursor: pointer;
-  animation: projectCardEnter 450ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
-}
-
-/* 小组件行：音乐/图集卡都是入口（可点进整页） */
-
-/* 媒体区：参考站同款——悬停无位移/缩放，动效全部来自循环播放的演示视频 */
-.media {
-  position: relative;
-  border-radius: 26px;
+  width: min(1440px, calc(100vw - 96px));
+  height: min(64vh, 680px);
+  min-height: 430px;
+  border-radius: 20px;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
+  background: #141519;
+  box-shadow: 0 30px 70px rgba(20, 21, 25, 0.18);
+  will-change: transform;
+}
+.hero-frame :deep(.cross-host) { height: 100%; }
+.hero-scroll {
   display: flex;
   align-items: center;
-  justify-content: center;
-  isolation: isolate;
+  justify-content: space-between;
+  gap: 28px;
+  width: min(1440px, calc(100vw - 96px));
+  padding-top: 22px;
+  font: 11px var(--mono);
+  letter-spacing: 0.1em;
 }
+.hero-scroll-marks { display: flex; justify-content: space-between; width: 92px; }
+.hero-scroll-marks span { font: 17px/1 Arial, sans-serif; transform: rotate(calc(var(--scene-progress) * 180deg)); }
 
-/* 卡片内的演示视频：铺满、裁切、圆角随容器 */
-.media-video {
-  position: absolute;
-  inset: 0;
+.act-2 { min-height: 1650px; padding-top: 180px; }
+.act-two-head { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr); gap: 8vw; align-items: end; max-width: 1440px; margin: auto; }
+.eyebrow { margin-bottom: 22px; font: 11px var(--mono); letter-spacing: 0.1em; }
+.act-two-head h2 { font-size: clamp(54px, 10vw, 152px); line-height: 0.95; letter-spacing: -0.075em; font-weight: 400; }
+.act-intro { max-width: 340px; padding-bottom: 12px; }
+.act-intro p { font-size: clamp(17px, 1.5vw, 22px); line-height: 1.45; letter-spacing: -0.025em; }
+.round-cta { display: inline-flex; align-items: center; gap: 22px; margin-top: 26px; padding: 13px 18px; border-radius: 999px; background: #fff; color: #000 !important; font: 11px var(--mono); letter-spacing: 0.08em; transition: background 0.25s, color 0.25s, transform 0.25s; }
+.round-cta span { font: 20px Arial, sans-serif; }
+.round-cta:hover { background: var(--blue); color: #fff !important; transform: translateX(4px); }
+
+.lab-stage { position: relative; width: min(90vw, 1440px); margin: 210px auto 0; }
+.lab-window {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  border-radius: inherit;
+  height: min(72vh, 760px);
+  min-height: 480px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(26, 47, 251, 0.62), transparent 28%), radial-gradient(circle at 24% 72%, #2c0f7a, transparent 35%), #060714;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.18);
+  transform-origin: center center;
+  will-change: transform;
 }
-
-.media-ring {
+.lab-window::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 65% 38%, rgba(255, 255, 255, 0.12), transparent 24%), radial-gradient(circle at 20% 65%, rgba(26, 47, 251, 0.32), transparent 34%); mix-blend-mode: screen; animation: breathe 9s ease-in-out infinite alternate; pointer-events: none; }
+.lab-blue-veil {
   position: absolute;
   inset: 0;
-  border: 1px solid #f4f4f5;
-  border-radius: 26px;
+  z-index: 1;
+  background: linear-gradient(135deg, #1a2ffb, rgba(26, 47, 251, 0.65));
   pointer-events: none;
+  mix-blend-mode: color;
 }
+.lab-noise { position: absolute; inset: -20%; background: conic-gradient(from 30deg at 50% 50%, transparent, rgba(26, 47, 251, 0.7), transparent 30%, rgba(255, 255, 255, 0.25), transparent 55%); filter: blur(22px); animation: spin 12s linear infinite; }
+.lab-window-title { position: absolute; z-index: 2; inset: 50% 0 auto; transform: translateY(-50%); text-align: center; color: #fff; font-size: clamp(42px, 8vw, 120px); letter-spacing: -0.07em; line-height: 0.9; }
+.lab-window-title a { display: inline-flex; width: clamp(58px, 6vw, 84px); height: clamp(58px, 6vw, 84px); align-items: center; justify-content: center; vertical-align: middle; margin: 0 12px; border-radius: 999px; background: #fff; color: #000; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.lab-window-title a span { margin-left: 4px; font: 25px Arial, sans-serif; }
+.lab-window-title a:hover { transform: scale(1.12); }
+.lab-window-crosses { position: absolute; z-index: 2; left: 0; right: 0; display: flex; justify-content: space-between; color: #000; font: 16px/1 Arial, sans-serif; opacity: 0.9; }
+.lab-window-crosses span { display: inline-block; will-change: transform; }
+.lab-window-crosses-top { top: -30px; }
+.lab-window-crosses-bottom { bottom: -30px; }
 
-[data-theme='dark'] .media-ring {
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-/* 渐变底（取自原站 header-gradient 色系） */
-.grad-lavender { background: linear-gradient(150deg, #d5e0ff, #ece8ff 60%, #f5e2ff); }
-.grad-peach { background: linear-gradient(150deg, #fde9fa, #ffe6d8 55%, #fff5fc); }
-.grad-sky { background: linear-gradient(150deg, #d5e0ff, #dff0ff 60%, #e2eaff); }
-.grad-mint { background: linear-gradient(150deg, #e2f4ec, #eaf8f0 55%, #fde9fa); }
-.grad-butter { background: linear-gradient(150deg, #fdf3d7, #fff0e0 60%, #fde9fa); }
-.grad-rose { background: linear-gradient(150deg, #fde9fa, #ffe9f2 55%, #f5e2ff); }
-/* Blog 块：纸感浅色，避免在视频卡中间显得突兀 */
-.grad-paper { background: linear-gradient(150deg, #fefefe, #f8f8f6 55%, #f2f3f0); }
-
-[data-theme='dark'] .grad-lavender { background: linear-gradient(150deg, #26304a, #2c2846 60%, #332a48); }
-[data-theme='dark'] .grad-peach { background: linear-gradient(150deg, #3a2d33, #40303a 55%, #35283a); }
-[data-theme='dark'] .grad-sky { background: linear-gradient(150deg, #25324a, #233149 60%, #26304a); }
-[data-theme='dark'] .grad-mint { background: linear-gradient(150deg, #22352c, #26382f 55%, #2c2846); }
-[data-theme='dark'] .grad-butter { background: linear-gradient(150deg, #38351f, #3a3324 60%, #332a48); }
-[data-theme='dark'] .grad-rose { background: linear-gradient(150deg, #38283a, #3a2c3c 55%, #332a48); }
-[data-theme='dark'] .grad-paper { background: linear-gradient(150deg, #232326, #1f1f22 60%, #26262a); }
-
-/* featured：图片左下角标题胶囊 */
-.title-pill {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  background: #fff;
-  border: 1px solid #f4f4f5;
-  border-radius: 999px;
-  padding: 5px 12px 4.8px;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 0.005em;
-  line-height: 1.375;
-  color: #18181b;
-}
-
-.tp-year {
-  color: #a1a1aa;
-}
-
-.tp-dot {
-  color: #a1a1aa;
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-}
-
-.tp-try {
-  color: #60a5fa;
-  opacity: 0;
-  transition: opacity 0.3s ease-out;
-}
-
-.project-card:hover .tp-dot,
-.project-card:hover .tp-try {
-  opacity: 1;
-}
-
-/* featured：图片下方描述 */
-.card-desc {
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.375;
-  letter-spacing: 0.005em;
-  color: #a1a1aa;
-  padding: 0 13px;
-  margin: -6px 0 2px;
-}
-
-/* 非 featured：标题行 + Try It Out（隐式显示，悬停卡片时浮现） */
-.card-caption {
+.act-3 { padding-top: 170px; padding-bottom: 180px; max-width: 1600px; margin: auto; }
+.section-head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 64px; }
+.section-head h2 { font-size: clamp(60px, 8vw, 122px); line-height: 0.95; font-weight: 400; letter-spacing: -0.075em; }
+.section-head p { font-size: clamp(17px, 1.5vw, 22px); line-height: 1.35; text-align: right; }
+.work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 84px 28px; }
+.work-card { display: block; color: #000 !important; }
+.work-art { aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; position: relative; background: #141519; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.work-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(26, 47, 251, 0.08), transparent 45%, rgba(0, 0, 0, 0.16)); pointer-events: none; }
+.work-art img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.92) contrast(1.04); transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s ease; }
+.work-card:hover .work-art { transform: scale(1.025); }
+.work-card:hover .work-art img { transform: scale(1.05); filter: saturate(1.08) contrast(1.06); }
+.work-label { margin-top: 18px; font: 11px var(--mono); letter-spacing: 0.08em; }
+.work-heading {
+  margin-top: 9px;
   display: flex;
-  align-items: flex-start;
-  width: 100%;
-  padding: 0 13px;
-  margin: -6px 0 2px;
-  font-size: 16px;
-  line-height: 1.375;
-  letter-spacing: 0.005em;
+  align-items: center;
+  font-size: clamp(25px, 2.6vw, 40px);
+  line-height: 1.08;
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  overflow: hidden;
+}
+.work-arrow {
+  display: inline-block;
+  width: 0;
   opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
-}
-
-.project-card:hover .card-caption,
-.project-card:focus-visible .card-caption {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.caption-title {
-  color: #18181b;
-  font-weight: 500;
-}
-
-[data-theme='dark'] .caption-title {
-  color: var(--text-primary);
-}
-
-.caption-try {
-  margin-left: auto;
-  color: #60a5fa;
+  transform: translateX(-18px);
+  transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  color: var(--blue);
   flex-shrink: 0;
 }
+.work-title-text {
+  display: inline-block;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.work-card:hover .work-arrow {
+  width: 1.1em;
+  opacity: 1;
+  transform: translateX(0);
+}
+.work-card:hover .work-title-text {
+  transform: translateX(2px);
+}
+.see-all { margin: 90px auto 0; display: flex; width: max-content; }
 
-/* ============ 动画 ============ */
-@keyframes projectCardEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+.act-4 { padding-top: 120px; padding-bottom: 120px; background: transparent; }
+.writing-head { max-width: 1440px; margin: auto; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid color-mix(in srgb, #000 calc((1 - var(--lusion-darkness, 0)) * 12%), #fff calc(var(--lusion-darkness, 0) * 14%)); padding-bottom: 28px; color: color-mix(in srgb, #000 calc((1 - var(--lusion-darkness, 0)) * 100%), #fff); }
+.writing-head h2 { font-size: clamp(62px, 8vw, 108px); line-height: 0.95; font-weight: 400; letter-spacing: -0.07em; }
+.writing-head a { color: inherit; font: 11px var(--mono); letter-spacing: 0.08em; padding-bottom: 8px; }
+.writing-list { max-width: 1440px; margin: auto; }
+.writing-row { min-height: 102px; display: grid; grid-template-columns: 70px minmax(0, 1fr) 300px 28px; align-items: center; gap: 18px; color: color-mix(in srgb, #000 calc((1 - var(--lusion-darkness, 0)) * 100%), #fff) !important; border-bottom: 1px solid color-mix(in srgb, #000 calc((1 - var(--lusion-darkness, 0)) * 12%), #fff calc(var(--lusion-darkness, 0) * 14%)); transition: background 0.25s, color 0.25s, padding 0.25s; }
+.writing-row:hover { background: var(--blue); color: #fff !important; padding-inline: 18px; }
+.writing-index, .writing-meta { font: 11px var(--mono); letter-spacing: 0.06em; }
+.writing-row strong { font-size: clamp(20px, 2vw, 28px); font-weight: 400; letter-spacing: -0.03em; }
+.writing-row b { font-size: 21px; font-weight: 400; }
+.writing-meta { text-align: right; }
+.writing-empty { max-width: 1440px; margin: 45px auto; font: 12px var(--mono); color: color-mix(in srgb, #4a4d5e calc((1 - var(--lusion-darkness, 0)) * 100%), #9a9eb2); letter-spacing: 0.08em; }
+
+/* Expanding Dark 3D Portal bridge between Act 4 and Act 5 */
+.portal-bridge {
+  position: relative;
+  height: 75vh;
+  min-height: 460px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding-top: 64px;
+}
+.portal-mint-arc {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: min(86vw, 1180px);
+  height: 360px;
+  border-radius: 50% 50% 0 0;
+  border: 22px solid #5eead4;
+  border-bottom: 0;
+  box-shadow: 0 -10px 60px rgba(94, 234, 212, 0.25);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.portal-dark-slab {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  transform-origin: center bottom;
+  box-shadow: 0 -20px 80px rgba(0, 0, 0, 0.35);
+  will-change: transform, border-radius;
 }
 
-@keyframes heroFadeUp {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+.act-5 {
+  height: 360vh;
+  min-height: 2400px;
+  background: #000;
+  color: #fff;
+  padding-inline: 0;
+  overflow: visible;
+  margin-top: -1px;
+}
+.act-5-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  min-height: 640px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
+}
+.act-5-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+.goal-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: clamp(42px, 6.8vw, 108px);
+  line-height: 1.05;
+  font-weight: 400;
+  color: #fff;
+  transform-origin: center center;
+  will-change: transform, opacity, letter-spacing;
+  pointer-events: none;
+}
+.goal-copy span:nth-child(2) { transform: translateX(-9%); }
+.goal-copy span:nth-child(3) { transform: translateX(8%); }
+.goal-meta {
+  position: absolute;
+  z-index: 3;
+  left: 28px;
+  right: 28px;
+  bottom: 26px;
+  display: flex;
+  justify-content: space-between;
+  color: #9a9eb2;
+  font: 11px var(--mono);
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+@keyframes hero-in {
+  from { opacity: 0; transform: rotateX(16deg) skewY(4deg) translateY(34px); }
+  to { opacity: 1; transform: rotateX(0) skewY(0) translateY(0); }
+}
+
+@keyframes spin { to { transform: rotate(360deg) scale(1.1); } }
+@keyframes breathe { from { opacity: 0.55; transform: scale(0.98); } to { opacity: 0.95; transform: scale(1.04); } }
+
+@media (max-width: 800px) {
+  .act-1 { padding-top: 100px; }
+  .hero-frame { width: calc(100vw - 32px); height: 56vh; min-height: 360px; }
+  .hero-scroll { width: calc(100vw - 32px); }
+  .hero-scroll-marks { width: 50px; }
+  .act-2 { min-height: 1320px; padding-top: 120px; }
+  .act-two-head { grid-template-columns: 1fr; gap: 40px; }
+  .act-intro { max-width: 460px; }
+  .lab-stage { width: calc(100vw - 32px); margin-top: 150px; }
+  .lab-window { min-height: 420px; }
+  .section-head { align-items: start; gap: 25px; }
+  .section-head p { text-align: left; }
+  .work-grid { grid-template-columns: 1fr; gap: 58px; }
+  .writing-head h2 { font-size: 54px; }
+  .writing-row { grid-template-columns: 38px minmax(0, 1fr) 24px; gap: 10px; min-height: 90px; }
+  .writing-meta { grid-column: 2; text-align: left; font-size: 10px; }
+  .writing-row b { grid-column: 3; grid-row: 1 / span 2; }
+  .act-4 { padding-top: 80px; }
+  .portal-bridge { height: 52vh; min-height: 340px; }
+  .portal-mint-arc { border-width: 16px; height: 260px; }
+  .act-5 { min-height: 2000px; }
+  .act-5-stage { min-height: 580px; }
+  .desktop-only { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .project-card,
-  .hero-avatar,
-  .hero-name,
-  .hero-role,
-  .hero-desc {
-    animation: none;
-  }
-}
-
-/* ============ 移动端 ============ */
-@media (max-width: 768px) {
-  .hero-block,
-  .tabs {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-
-  .hero-block {
-    padding-top: 80px;
-    min-height: 280px;
-  }
-
-  .hero-intro {
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .hero-avatar {
-    width: 80px;
-    height: 80px;
-    border-width: 3px;
-  }
-
-  .hero-name {
-    font-size: 32px;
-  }
-
-  .hero-role {
-    font-size: 15px;
-    letter-spacing: 0;
-    white-space: nowrap;
-  }
-
-  .hero-desc {
-    font-size: 16px;
-  }
-
-  .project-grid {
-    grid-template-columns: 1fr;
-    gap: 32px;
-    padding: 40px 24px 16px;
-  }
-
-  .media {
-    aspect-ratio: 16 / 10;
-  }
-
-  .tp-dot,
-  .tp-try,
-  /* 触屏无悬停：说明行常显 */
-  .card-caption {
-    opacity: 1;
-    transform: none;
-  }
+  .lab-noise, .lab-window::after, .hero-title { animation: none; }
+  .work-art, .round-cta, .work-arrow, .work-title-text { transition: none; }
 }
 </style>

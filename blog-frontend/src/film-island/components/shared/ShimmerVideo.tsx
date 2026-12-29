@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useCallback, useRef, useEffect, type ComponentProps } from "react";
 import clsx from "clsx";
 import VideoPlayer from "./VideoPlayer";

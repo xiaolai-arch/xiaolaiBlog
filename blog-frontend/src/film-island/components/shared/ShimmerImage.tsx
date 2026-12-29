@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useCallback, useEffect, useRef, type ImgHTMLAttributes, forwardRef } from "react";
 import clsx from "clsx";
 import { detectWhiteImageBorder } from "../../lib/detectWhiteImageBorder";

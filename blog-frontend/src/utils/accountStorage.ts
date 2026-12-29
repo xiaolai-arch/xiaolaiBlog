@@ -9,6 +9,15 @@ export function accountScope(storage: Pick<Storage, 'getItem'> = localStorage): 
   return 'invalid-session'
 }
 
+export function readStoredUser<T = Record<string, unknown>>(storage: Pick<Storage, 'getItem'> = localStorage): T | null {
+  try {
+    const value = JSON.parse(storage.getItem('user') || 'null')
+    return value && typeof value === 'object' && !Array.isArray(value) ? value as T : null
+  } catch (_) {
+    return null
+  }
+}
+
 export function accountKey(key: string, scope = accountScope()): string {
   return scope === 'guest' ? key : `${scope}:${key}`
 }

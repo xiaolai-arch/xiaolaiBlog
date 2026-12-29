@@ -5,7 +5,7 @@
 ## 服务与发布
 
 - systemd 服务：`blog`，运行账号 `www`。
-- 后端：`/path/to/backend/blog-1.0.0.jar`，监听 **8080**。
+- 后端：`/path/to/backend/blog-1.0.0.jar`，监听 **8081**。
 - 环境文件：`/path/to/backend/blog.env`，权限 `600 root:root`。
 - 前端：`/path/to/frontend/dist`。
 - Nginx 站点：`/path/to/nginx/site.conf`。
@@ -15,14 +15,18 @@
 按当前服务器配置发布：
 
 ```bash
-BACKEND_HEALTH_URL=http://127.0.0.1:8080/api/v1/rss \
+BACKEND_HEALTH_URL=http://127.0.0.1:8081/api/v1/rss \
 SITE_URL=http://example.invalid \
 bash deploy.sh all
 ```
 
 `MVN` 可指定 Maven 绝对路径。发布前端会执行 `npm ci`、依赖审计、测试和构建。已有前端资源与后端 jar 的发布回滚逻辑保留。
 
-本次发现 prod 环境仍配置仓库默认 JWT 密钥，已在服务器本机生成并替换为独立随机密钥，未输出、下载或提交新密钥。新增启动校验：prod/production 使用仓库默认密钥时拒绝启动。现有会话已失效，用户需重新登录。
+后端发布会在执行迁移前使用 `mysqldump --single-transaction --routines --triggers --no-tablespaces` 生成当前 release 目录中的 `database-before-migrations.sql`，并设置为仅属主可读。迁移失败或后端健康检查失败时，数据库不会自动回滚，脚本会输出该快照路径；恢复数据库后再重试发布，避免旧 jar 与新 schema 长时间不匹配。
+
+本次发现 prod 环境仍配置仓库默认 JWT 密钥，已在服务器本机生成并替换为独立随机密钥，未输出、下载或提交新密钥。新增启动校验：任何 profile 使用仓库默认密钥、空密钥或短于 32 字节的密钥时均拒绝启动。现有会话已失效，用户需重新登录。
+
+发布脚本的后端健康检查会校验 RSS XML 中存在 `<rss` 标记，前端健康检查会校验首页和 `/gallery` 返回包含 Vue 应用根节点，不再只把 HTTP 200 当作页面正常。
 
 ## 备份与恢复
 
@@ -50,7 +54,7 @@ bash /path/to/ops/verify_backup.sh \
 
 ## 巡检与验收
 
-`xiaolai-health.timer` 每五分钟运行只读检查，覆盖首页、画廊、笔记页面、RSS、数据库支持的文章列表，以及未登录访问私人笔记必须返回 401。失败返回非零，systemd 记录 failed 状态和具体检查结果：
+`xiaolai-health.timer` 每五分钟运行只读检查，覆盖首页、画廊、RSS、数据库支持的文章列表，以及未登录访问管理接口必须返回 401。失败返回非零，systemd 记录 failed 状态和具体检查结果：
 
 ```bash
 systemctl status xiaolai-health.service
@@ -60,9 +64,7 @@ python3 /path/to/ops/check_site.py http://example.invalid
 
 尚未连接邮件、短信或聊天工具等外部通知渠道。失败信息目前在服务器日志中。
 
-本次临时验收账号验证通过注册、后台权限限制、笔记保存和归属隔离、两设备并发进度、取消完成、改密令牌失效、退出登录令牌失效，以及公开文章/音乐/画框接口。临时用户、笔记、进度和登录记录均已删除，未修改已有用户密码或业务内容。
-
-需要复跑有写操作的验收时：
+当前验收脚本只执行公开接口和匿名管理接口检查，不创建账号、不写入文章或配置，也不连接数据库：
 
 ```bash
 set -a
@@ -71,9 +73,11 @@ set +a
 python3 /path/to/ops/acceptance_server.py
 ```
 
-验收脚本会短暂创建两个 `qa_` 随机账号，只提升其中一个临时账号以验证改密，结束时清理自己创建的数据。不要将该脚本作为高频巡检运行。
+`BASE_URL` 可覆盖后端地址。需要认证流程时，应使用隔离数据库运行 Maven 集成测试，不要把生产凭据传给此脚本。
 
-## 本次功能升级与 HTTPS（2026-11-07 晚）
+## 历史功能升级与 HTTPS（2026-11-07 晚）
+
+以下段落是旧版本发布记录。提交 `c39b0fa` 已移除前台账号、私人笔记、学习进度和复习计划功能，历史记录中的这些功能描述不代表当前部署能力。
 
 文章写作、笔记管理、账号设置、系列阅读与学习计划升级已发布，详见 [功能说明](../FEATURE_UPGRADE.md)。发布前备份为 `/path/to/backups/backup-20261107T121208Z-3614`；已在独立 socket-only MySQL 5.7 实例恢复并两次执行 `migration_features.sql`，保留既有行数。
 

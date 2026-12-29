@@ -5,7 +5,6 @@ import {
   ArrowDown, ChatDotSquare, DataAnalysis, Document, Expand, Fold, Folder, Headset, Menu, Moon,
   Picture, Plus, PriceTag, Printer, Search, Setting, Sunny, Upload, UploadFilled,
 } from '@element-plus/icons-vue'
-import 'katex/dist/katex.min.css'
 import App from './App.vue'
 import router from './router'
 import './assets/styles/global.scss'

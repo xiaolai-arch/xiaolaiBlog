@@ -5,13 +5,14 @@ spring:
   application:
     name: xiaolai-blog
   profiles:
-    active: dev
+    active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:
 
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/xiaolai_blog?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: root # 输入您自己的数据库root用户密码
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/xiaolai_blog?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    # Keep the deployment names and Spring's standard names interchangeable.
+    username: ${DB_USERNAME:${SPRING_DATASOURCE_USERNAME:root}}
+    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:}}
     hikari:
       minimum-idle: 5
       maximum-pool-size: 20
@@ -38,19 +39,20 @@ mybatis-plus:
 
 # JWT config
 jwt:
-  # 生产环境务必通过环境变量 JWT_SECRET 覆盖（blog.env），否则启动时会打印醒目警告
-  secret: ${JWT_SECRET:xiaolai-blog-jwt-secret-key-must-be-at-least-256-bits-long-for-hs256}
+  # 必须通过环境变量提供，禁止把可伪造管理员令牌的密钥放进仓库
+  secret: ${JWT_SECRET:}
   expiration: 86400000
 
 # CORS 白名单（逗号分隔），生产/本地各自覆盖
 app:
+  public-url: ${APP_PUBLIC_URL:http://localhost:5173}
   cors:
-    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,https://example.invalid,https://xiaolai.cyou}
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
 
 # File upload
 upload:
   path: ./uploads
-  allowed-extensions: jpg,jpeg,png,gif,webp,bmp,svg,zip,rar,pdf,doc,docx
+  allowed-extensions: jpg,jpeg,png,gif,webp,bmp
 
 springdoc:
   api-docs:

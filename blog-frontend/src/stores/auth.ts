@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import axios from 'axios'
+import { readStoredUser } from '@/utils/accountStorage'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem('token') || '')
-  const user = ref<any>(JSON.parse(localStorage.getItem('user') || 'null'))
+  const user = ref<any>(readStoredUser())
 
   const isLoggedIn = ref(!!token.value)
   const isAdmin = computed(() => user.value?.role === 'admin')

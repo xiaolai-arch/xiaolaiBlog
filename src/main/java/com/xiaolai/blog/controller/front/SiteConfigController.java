@@ -26,7 +26,7 @@ public class SiteConfigController {
         List<SiteConfig> configs = siteConfigMapper.selectAll();
         Map<String, String> map = new HashMap<>();
         for (SiteConfig config : configs) {
-            if (!config.getConfigKey().startsWith("about_")) {
+            if (isPublicKey(config.getConfigKey())) {
                 map.put(config.getConfigKey(), config.getConfigValue());
             }
         }
@@ -43,5 +43,10 @@ public class SiteConfigController {
             }
         }
         return Result.success(map);
+    }
+
+    private boolean isPublicKey(String key) {
+        return key != null && !key.startsWith("about_")
+                && key.matches("(?:site_|social_|seo_)[a-z0-9_]+|announcement|copyright");
     }
 }

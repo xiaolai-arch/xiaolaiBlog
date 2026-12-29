@@ -59,15 +59,17 @@ public class CommentRateLimiter {
         });
     }
 
-    /**
-     * Nginx overwrites X-Real-IP with $remote_addr, so it is trustworthy only when port 8080
-     * is reachable from localhost alone.
-     */
+    /** Trust the proxy header only when the immediate peer is a local reverse proxy. */
     public static String clientIp(HttpServletRequest request) {
+        String remoteAddr = request.getRemoteAddr();
         String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
+        if (isLoopback(remoteAddr) && realIp != null && realIp.matches("[0-9a-fA-F:.]+")) {
             return realIp.trim();
         }
-        return request.getRemoteAddr();
+        return remoteAddr;
+    }
+
+    private static boolean isLoopback(String address) {
+        return "127.0.0.1".equals(address) || "::1".equals(address) || "0:0:0:0:0:0:0:1".equals(address);
     }
 }

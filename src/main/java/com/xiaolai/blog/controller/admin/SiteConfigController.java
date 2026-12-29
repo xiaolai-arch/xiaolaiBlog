@@ -13,6 +13,8 @@ import java.util.Map;
 @RequestMapping("/api/v1/admin/config")
 public class SiteConfigController {
 
+    private static final int MAX_VALUE_LENGTH = 60_000;
+
     private final SiteConfigMapper siteConfigMapper;
 
     public SiteConfigController(SiteConfigMapper siteConfigMapper) {
@@ -31,20 +33,41 @@ public class SiteConfigController {
 
     @PutMapping
     public Result<Void> updateConfig(@RequestBody Map<String, String> configMap) {
+        if (configMap == null || configMap.isEmpty()) {
+            return Result.badRequest("配置不能为空");
+        }
         for (Map.Entry<String, String> entry : configMap.entrySet()) {
+            String key = entry.getKey();
+            String value = entry.getValue() == null ? "" : entry.getValue();
+            if (!isAllowedKey(key)) {
+                return Result.badRequest("不允许的配置项: " + key);
+            }
+            if (value.length() > MAX_VALUE_LENGTH) {
+                return Result.badRequest("配置值过长: " + key);
+            }
+        }
+        // Validate the complete request before changing any row, so one bad key
+        // cannot leave a partially applied settings update behind.
+        for (Map.Entry<String, String> entry : configMap.entrySet()) {
+            String key = entry.getKey();
+            String value = entry.getValue() == null ? "" : entry.getValue();
             SiteConfig config = siteConfigMapper.selectOne(
                     new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SiteConfig>()
-                            .eq(SiteConfig::getConfigKey, entry.getKey()));
+                            .eq(SiteConfig::getConfigKey, key));
             if (config != null) {
-                config.setConfigValue(entry.getValue());
+                config.setConfigValue(value);
                 siteConfigMapper.updateById(config);
             } else {
                 config = new SiteConfig();
-                config.setConfigKey(entry.getKey());
-                config.setConfigValue(entry.getValue());
+                config.setConfigKey(key);
+                config.setConfigValue(value);
                 siteConfigMapper.insert(config);
             }
         }
         return Result.success();
+    }
+
+    private boolean isAllowedKey(String key) {
+        return key != null && key.matches("(?:site_|social_|seo_|about_)[a-z0-9_]+|announcement|copyright");
     }
 }

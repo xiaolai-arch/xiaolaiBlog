@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
         "spring.datasource.url=${TEST_DATABASE_URL:jdbc:h2:mem:regression;MODE=MySQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,VALUE}",
         "spring.datasource.driver-class-name=${TEST_DATABASE_DRIVER:org.h2.Driver}",
         "spring.datasource.username=${TEST_DATABASE_USERNAME:sa}", "spring.datasource.password=${TEST_DATABASE_PASSWORD:}",
+        "jwt.secret=test-only-jwt-secret-that-is-long-enough-for-hs256",
         "mybatis-plus.configuration.log-impl=org.apache.ibatis.logging.nologging.NoLoggingImpl"
 })
 @AutoConfigureMockMvc
@@ -58,6 +59,7 @@ class RegressionIntegrationTest {
         db.execute("CREATE TABLE media(id BIGINT AUTO_INCREMENT PRIMARY KEY, original_name VARCHAR(255), title VARCHAR(255), category_id BIGINT, " +
                 "stored_name VARCHAR(255), url VARCHAR(500), path VARCHAR(500), type VARCHAR(50), size BIGINT, create_time TIMESTAMP)");
         db.execute("CREATE TABLE content_revision(id BIGINT AUTO_INCREMENT PRIMARY KEY, kind VARCHAR(16), resource_id BIGINT, owner_id BIGINT, title VARCHAR(200), content CLOB, metadata CLOB, create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+        db.execute("CREATE TABLE gallery_frame(id BIGINT AUTO_INCREMENT PRIMARY KEY, frame_id VARCHAR(32) UNIQUE, image_url VARCHAR(512), label VARCHAR(255), create_time TIMESTAMP, update_time TIMESTAMP)");
         createAdmin();
     }
 
@@ -122,6 +124,16 @@ class RegressionIntegrationTest {
     }
 
     @Test
+    void articleDetailReRendersLegacyMarkdownBeforeReturningHtml() throws Exception {
+        db.update("INSERT INTO article(id,title,slug,content_md,content_html,status,deleted,create_time) VALUES(1,'Unsafe','unsafe','<script>alert(1)</script> **safe**','<script>alert(1)</script>',1,0,CURRENT_TIMESTAMP)");
+
+        mvc.perform(get("/api/v1/articles/unsafe"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.contentHtml").value(org.hamcrest.Matchers.containsString("&lt;script&gt;")))
+                .andExpect(jsonPath("$.data.contentHtml").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("<script>"))));
+    }
+
+    @Test
     void galleryValidatesPaginationAndNeverExposesStoragePaths() throws Exception {
         db.update("INSERT INTO media(id,original_name,title,category_id,stored_name,url,path,type,size,create_time) " +
                 "VALUES(1,'photo.jpg','Photo',1,'generated.jpg','/uploads/photo.jpg','/path/to/uploads/photo.jpg','image/jpeg',12,CURRENT_TIMESTAMP)");
@@ -134,6 +146,34 @@ class RegressionIntegrationTest {
                 .andExpect(jsonPath("$.data.list[0].url").value("/uploads/photo.jpg"))
                 .andExpect(jsonPath("$.data.list[0].path").doesNotExist())
                 .andExpect(jsonPath("$.data.list[0].storedName").doesNotExist());
+    }
+
+    @Test
+    void galleryFrameMappingsAcceptOnlyKnownFramesAndLocalUploads() throws Exception {
+        String token = login("original123");
+        mvc.perform(put("/api/v1/admin/gallery-frames").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[{\"frameId\":\"unknown-9\",\"imageUrl\":\"https://example.com/a.jpg\"}]"))
+                .andExpect(jsonPath("$.code").value(422));
+        mvc.perform(put("/api/v1/admin/gallery-frames").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[{\"frameId\":\"left-1\",\"imageUrl\":\"/uploads/2026/12/a.jpg\",\"label\":\"A\"}]"))
+                .andExpect(jsonPath("$.code").value(200));
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM gallery_frame", Integer.class));
+    }
+
+    @Test
+    void malformedGalleryFrameItemDoesNotSilentlyDeleteExistingMappings() throws Exception {
+        String token = login("original123");
+        mvc.perform(put("/api/v1/admin/gallery-frames").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[{\"frameId\":\"left-1\",\"imageUrl\":\"/uploads/2026/12/a.jpg\",\"label\":\"A\"}]"))
+                .andExpect(jsonPath("$.code").value(200));
+        mvc.perform(put("/api/v1/admin/gallery-frames").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[{\"frameId\":\"left-1\",\"imageUrl\":\"/uploads/2026/12/a.jpg\"},{\"frameId\":\"\",\"imageUrl\":\"\"}]"))
+                .andExpect(jsonPath("$.code").value(422));
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM gallery_frame", Integer.class));
     }
 
     @Test

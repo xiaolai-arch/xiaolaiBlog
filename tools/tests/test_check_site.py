@@ -18,7 +18,7 @@ class CheckSiteTest(unittest.TestCase):
     def opener(self, request, timeout):
         self.assertEqual(timeout, 10)
         path = request.full_url.split("https://test.example")[1]
-        if path == "/api/v1/notes":
+        if path == "/api/v1/admin/articles":
             raise urllib.error.HTTPError(request.full_url, 401, "Unauthorized", {}, None)
         if path == "/api/v1/rss":
             return Response(b'<rss version="2.0"><channel/></rss>')
@@ -26,10 +26,14 @@ class CheckSiteTest(unittest.TestCase):
             return Response(json.dumps({"code": 200, "data": {"list": []}}).encode())
         return Response(b'<html><div id="app"></div></html>')
 
-    def test_healthy_site_and_protected_notes(self):
+    def test_healthy_site_and_protected_admin_api(self):
         result = module.check("https://test.example/", self.opener)
         self.assertEqual(len(result), 6)
         self.assertTrue(all(r["ok"] for r in result))
+        self.assertEqual([item["path"] for item in result], [
+            "/", "/gallery", "/lab", "/api/v1/rss",
+            "/api/v1/articles?page=1&size=1", "/api/v1/admin/articles",
+        ])
 
     def test_http_200_cannot_hide_application_errors_or_private_exposure(self):
         result = module.check("https://test.example", lambda *a, **kw: Response(b'{"code":500}'))

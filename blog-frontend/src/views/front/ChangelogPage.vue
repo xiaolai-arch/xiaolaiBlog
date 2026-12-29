@@ -1,12 +1,13 @@
 <template>
   <div class="changelog-page apple-container-narrow">
     <header class="apple-page-head">
+      <span class="editorial-kicker">Site Evolution · Changelog</span>
       <h1>更新日志</h1>
       <p>这个网站也是我的一个作品 —— 每次改版都记录在这里。</p>
     </header>
 
     <div class="timeline">
-      <section v-for="entry in entries" :key="entry.date + entry.tag" class="apple-card entry">
+      <SpotlightCard v-for="entry in entries" :key="entry.date + entry.tag" class="entry" padding="28px 32px">
         <div class="entry-head">
           <span class="entry-date">{{ entry.date }}</span>
           <span v-if="entry.tag" class="entry-tag" :class="entry.tagClass">{{ entry.tag }}</span>
@@ -14,14 +15,28 @@
         <ul class="entry-list">
           <li v-for="item in entry.items" :key="item">{{ item }}</li>
         </ul>
-      </section>
+      </SpotlightCard>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
+
 // 新的版本记录往 unshift 头部加即可
 const entries = [
+  {
+    date: '2026.12.29',
+    tag: '全站重构',
+    tagClass: 'tag-purple',
+    items: [
+      '统一前台视觉为「编辑部极简 + 液态玻璃质感」（浅/深双色自适应），移除首页与内页的风格割裂',
+      '首页升级为 Aurora 光场 Hero + 12 列响应式 Bento Grid，彻底移除 4 个并发同源 iframe，改为原生视口播放视频与扇形胶片卡片',
+      '上线悬浮液态玻璃顶栏与全局 ⌘K / Ctrl+K 命令搜索面板，将 /projects 与 /changelog 接回导航，补齐 404 页面与滚动复位',
+      '新增独立创意实验室 /lab：动态按需加载 Three.js 程序化材质工坊（液态铬金/木纹/大理石/焦散玻璃 + Anime.js 过渡）、2D 微重力胶囊游乐场与 Web Audio 合成音效',
+      '体验细节完善：关于页新增 3D 交互工牌、归档页支持年份筛选与已读标记、文章详情补齐访客评论回复与复制自动复位、图库灯箱支持键盘控制、音乐书架支持歌词抽屉',
+    ],
+  },
   {
     date: '2026.10.19',
     tag: '新功能',
@@ -75,14 +90,14 @@ const entries = [
 </script>
 
 <style scoped>
+.changelog-page h1 {
+  margin-top: 8px;
+}
+
 .timeline {
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.entry {
-  padding: 28px 32px;
 }
 
 .entry-head {

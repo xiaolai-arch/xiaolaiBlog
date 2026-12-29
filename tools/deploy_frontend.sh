@@ -29,7 +29,15 @@ rollback() {
   exit "$code"
 }
 trap rollback ERR
-curl --fail --silent --show-error --max-time 15 "$site_url/" > /dev/null
-curl --fail --silent --show-error --max-time 15 "$site_url/gallery" > /dev/null
+home_document="$(curl --fail --silent --show-error --max-time 15 "$site_url/")"
+[[ "$home_document" == *'<div id="app"'* ]] || {
+  echo "Frontend health check returned an invalid home document: $site_url/" >&2
+  false
+}
+gallery_document="$(curl --fail --silent --show-error --max-time 15 "$site_url/gallery")"
+[[ "$gallery_document" == *'<div id="app"'* ]] || {
+  echo "Frontend health check returned an invalid gallery document: $site_url/gallery" >&2
+  false
+}
 trap - ERR
 echo 'Frontend deployed; old hashed assets retained.'

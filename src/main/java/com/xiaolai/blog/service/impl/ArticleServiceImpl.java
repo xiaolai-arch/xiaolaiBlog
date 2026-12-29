@@ -44,7 +44,12 @@ public class ArticleServiceImpl implements ArticleService {
         this.revisions = revisions;
         this.json = json;
         this.parser = Parser.builder().build();
-        this.htmlRenderer = HtmlRenderer.builder().build();
+        // Article content is stored and may be consumed by clients other than the current Vue app.
+        // Keep the server-side representation safe even when a client forgets to sanitize it.
+        this.htmlRenderer = HtmlRenderer.builder()
+                .escapeHtml(true)
+                .sanitizeUrls(true)
+                .build();
     }
 
     @Override
@@ -102,6 +107,7 @@ public class ArticleServiceImpl implements ArticleService {
         Article article = articleMapper.selectBySlug(slug);
         if (article != null) {
             article.setTags(tagMapper.selectByArticleId(article.getId()));
+            refreshRenderedContent(article);
         }
         return article;
     }
@@ -111,8 +117,16 @@ public class ArticleServiceImpl implements ArticleService {
         Article article = articleMapper.selectById(id);
         if (article != null) {
             article.setTags(tagMapper.selectByArticleId(article.getId()));
+            refreshRenderedContent(article);
         }
         return article;
+    }
+
+    /** Re-render legacy rows as well as newly edited rows before returning article HTML. */
+    private void refreshRenderedContent(Article article) {
+        if (article.getContentMd() != null) {
+            article.setContentHtml(renderHtml(article.getContentMd()));
+        }
     }
 
     @Override

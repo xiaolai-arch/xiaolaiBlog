@@ -158,11 +158,11 @@ onMounted(load)
 
 .gh-card {
   position: relative;
-  border: none;
+  border: 1px solid var(--glass-ring);
   background: var(--card-bg);
-  border-radius: 24px;
+  border-radius: var(--apple-radius-bento, 26px);
   padding: 28px 32px 22px;
-  box-shadow: var(--apple-shadow-rest);
+  box-shadow: var(--glass-highlight), var(--apple-shadow-rest);
 }
 
 .gh-loading {

@@ -2,6 +2,7 @@ package com.xiaolai.blog.controller.admin;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xiaolai.blog.common.response.Result;
+import com.xiaolai.blog.common.security.UploadSecurity;
 import com.xiaolai.blog.entity.GalleryFrame;
 import com.xiaolai.blog.mapper.GalleryFrameMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * 画廊画框映射管理：按画框 id 覆盖式保存（请求里没带的映射会被删除，
@@ -25,6 +27,8 @@ import java.util.UUID;
 @RestController("adminGalleryFrameController")
 @RequestMapping("/api/v1/admin/gallery-frames")
 public class GalleryFrameController {
+
+    private static final Pattern FRAME_ID = Pattern.compile("(?:left|back|right|front)-[1-3]");
 
     private final GalleryFrameMapper galleryFrameMapper;
 
@@ -41,22 +45,25 @@ public class GalleryFrameController {
      */
     @PostMapping("/upload")
     public Result<String> upload(@RequestParam("file") MultipartFile file) {
-        String name = file.getOriginalFilename();
-        String ext = name != null && name.lastIndexOf('.') >= 0
-                ? name.substring(name.lastIndexOf('.') + 1).toLowerCase()
-                : "jpg";
-        if (!List.of("jpg", "jpeg", "png", "webp").contains(ext)) {
-            return Result.badRequest("File type not allowed: " + ext);
-        }
+        String ext = UploadSecurity.extensionOf(file.getOriginalFilename());
+        String validation = UploadSecurity.validateImage(file, ext,
+                Set.of("jpg", "jpeg", "png", "webp"), 10 * 1024 * 1024);
+        if (validation != null) return Result.badRequest(validation);
+        Path target = null;
         try {
             String datePath = LocalDate.now().toString().replace("-", "/");
             String stored = "frame-" + UUID.randomUUID() + "." + ext;
             Path dir = Paths.get(uploadPath).toAbsolutePath().normalize().resolve(datePath);
             Files.createDirectories(dir);
-            file.transferTo(dir.resolve(stored).toFile());
+            target = dir.resolve(stored);
+            file.transferTo(target.toFile());
             return Result.success("/uploads/" + datePath + "/" + stored);
         } catch (IOException e) {
+            deleteQuietly(target);
             return Result.error(500, "Upload failed: " + e.getMessage());
+        } catch (RuntimeException e) {
+            deleteQuietly(target);
+            throw e;
         }
     }
 
@@ -72,9 +79,17 @@ public class GalleryFrameController {
         }
         Set<String> incomingIds = new HashSet<>();
         for (GalleryFrame frame : frames) {
-            if (frame.getFrameId() == null || frame.getFrameId().isBlank()
+            if (frame == null || frame.getFrameId() == null || frame.getFrameId().isBlank()
                     || frame.getImageUrl() == null || frame.getImageUrl().isBlank()) {
-                continue;
+                return Result.badRequest("Gallery frame id and image URL are required");
+            }
+            if (!FRAME_ID.matcher(frame.getFrameId()).matches()
+                    || frame.getImageUrl().length() > 512
+                    || UploadSecurity.resolveUploadPath(uploadPath, frame.getImageUrl()) == null) {
+                return Result.badRequest("Invalid gallery frame mapping");
+            }
+            if (frame.getLabel() != null && frame.getLabel().length() > 255) {
+                return Result.badRequest("Gallery frame label is too long");
             }
             incomingIds.add(frame.getFrameId());
             GalleryFrame existing = galleryFrameMapper.selectOne(
@@ -100,5 +115,10 @@ public class GalleryFrameController {
             }
         }
         return Result.success(null);
+    }
+
+    private void deleteQuietly(Path path) {
+        if (path == null) return;
+        try { Files.deleteIfExists(path); } catch (IOException ignored) {}
     }
 }

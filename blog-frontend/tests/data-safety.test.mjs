@@ -9,7 +9,7 @@ async function importSource(name) {
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
 }
 
-const { accountKey, accountScope } = await importSource('accountStorage')
+const { accountKey, accountScope, readStoredUser } = await importSource('accountStorage')
 const { highlight } = await importSource('searchHighlight')
 
 const storage = () => {
@@ -34,4 +34,14 @@ test('highlight treats HTML and regex characters as plain text', () => {
   assert.equal(fragments.map(p => p.text).join(''), text)
   assert.deepEqual(fragments.filter(p => p.match).map(p => p.text), ['a+b', 'A+B'])
   assert.deepEqual(highlight(text, ''), [{ text, match: false }])
+})
+
+test('malformed stored users are treated as an empty session', () => {
+  const disk = storage()
+  disk.setItem('user', '{broken')
+  assert.equal(readStoredUser(disk), null)
+  disk.setItem('user', '[]')
+  assert.equal(readStoredUser(disk), null)
+  disk.setItem('user', JSON.stringify({ id: 9, role: 'admin' }))
+  assert.deepEqual(readStoredUser(disk), { id: 9, role: 'admin' })
 })

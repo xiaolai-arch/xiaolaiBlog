@@ -10,9 +10,9 @@ import xml.etree.ElementTree as ET
 
 def check(base_url, open_url=urllib.request.urlopen):
     results = []
-    for path, kind in [("/", "html"), ("/gallery", "html"), ("/tools/markdown", "html"),
+    for path, kind in [("/", "html"), ("/gallery", "html"), ("/lab", "html"),
                        ("/api/v1/rss", "rss"), ("/api/v1/articles?page=1&size=1", "articles"),
-                       ("/api/v1/notes", "private")]:
+                       ("/api/v1/admin/articles", "private")]:
         request = urllib.request.Request(base_url.rstrip("/") + path, headers={"User-Agent": "xiaolai-health/1.0"})
         try:
             with open_url(request, timeout=10) as response:

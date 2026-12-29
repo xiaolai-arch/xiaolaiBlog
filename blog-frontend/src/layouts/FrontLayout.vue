@@ -1,633 +1,538 @@
 <template>
-  <div class="front-layout" :class="{ 'apple-surface': isAppleInner }" :data-theme="themeStore.isDark ? 'dark' : 'light'">
-    <!-- ============ 内页精简头（首页 bare 模式不渲染） ============ -->
-    <header v-if="!isBare" class="slim-header">
-      <div class="slim-inner">
-        <router-link to="/" class="site-logo">{{ siteTitle }}</router-link>
-
-        <nav class="pill-nav" :class="{ 'nav-open': menuOpen }">
-          <router-link to="/" exact-active-class="active">Work</router-link>
-          <router-link to="/gallery" active-class="active">Art</router-link>
-          <router-link to="/about" active-class="active">About</router-link>
-          <router-link to="/archives" active-class="active">Blog</router-link>
-          <el-dropdown trigger="hover" @command="onMoreNav">
-            <span class="more-trigger" :class="{ active: moreActive }">More</span>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="/series">文章系列</el-dropdown-item>
-                <el-dropdown-item command="/categories">分类</el-dropdown-item>
-                <el-dropdown-item command="/tags">标签</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-        </nav>
-
-        <div class="header-actions">
-          <button class="icon-btn" @click="showSearch = true" aria-label="搜索">
-            <el-icon><Search /></el-icon>
-          </button>
-          <button class="icon-btn" @click="themeStore.toggle()" aria-label="切换主题">
-            <el-icon><component :is="themeStore.isDark ? 'Sunny' : 'Moon'" /></el-icon>
-          </button>
-          <button class="icon-btn menu-btn" @click="menuOpen = !menuOpen" aria-label="菜单">
-            <el-icon><Menu /></el-icon>
-          </button>
-        </div>
-      </div>
-      <div class="slim-divider"></div>
-    </header>
-
-    <!-- Search overlay -->
-    <div v-if="showSearch" class="search-overlay" @click.self="showSearch = false">
-      <div class="search-box">
-        <el-input
-          v-model="searchKeyword"
-          placeholder="搜索文章..."
-          size="large"
-          clearable
-          @keyup.enter="doSearch"
-          autofocus
-        >
-          <template #prefix><el-icon><Search /></el-icon></template>
-        </el-input>
+  <div class="front-layout apple-surface" :class="{ 'menu-is-open': menuOpen }">
+    <div v-if="showPreloader" id="preloader" class="preloader" aria-label="Loading">
+      <div class="preloader-mark" :style="preloaderMarkStyle"><i></i><b></b></div>
+      <div class="preloader-odometer" aria-hidden="true">
+        <span v-for="(digit, index) in odometerDigits" :key="index">
+          <i :style="{ transform: `translateY(-${digit * 10}%)` }">
+            <b v-for="n in 10" :key="n">{{ n - 1 }}</b>
+          </i>
+        </span>
       </div>
     </div>
 
-    <!-- ============ 内容 ============ -->
-    <main class="site-main">
-      <router-view />
+    <header v-if="route.name !== 'ProjectDetail'" id="header" class="hud-header">
+      <router-link to="/" class="hud-logo" aria-label="Xiaolai home">XIAOLAI</router-link>
+      <div class="hud-actions">
+        <button class="hud-sound" :class="{ active: soundOn }" type="button" aria-label="Toggle sound" @click="toggleSound">
+          <svg viewBox="0 0 32 20" aria-hidden="true">
+            <path :d="soundOn ? 'M1 10 C4 2 7 18 10 10 S16 2 19 10 S25 18 31 10' : 'M1 10 H31'" />
+          </svg>
+        </button>
+        <button class="hud-search" type="button" @click="openPalette">
+          <span class="search-label">SEARCH <span class="hide-mobile">⌘K</span></span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <em>•</em>
+        </button>
+        <button class="hud-menu-button" type="button" :aria-expanded="menuOpen" @click="toggleMenu">
+          {{ menuOpen ? 'CLOSE' : 'MENU' }}
+          <span class="menu-dots" :class="{ cross: menuOpen }">••</span>
+        </button>
+      </div>
+    </header>
+
+    <div v-if="route.name !== 'ProjectDetail'" class="scroll-indicator" aria-hidden="true">
+      <span :style="{ transform: `scaleY(${scrollProgress})` }"></span>
+    </div>
+
+    <div v-if="menuOpen" class="menu-scrim" @click="menuOpen = false"></div>
+    <Transition name="menu-pop">
+      <aside v-if="menuOpen" class="header-menu" data-lenis-prevent aria-label="Site menu">
+        <nav class="menu-card menu-nav-card">
+          <router-link v-for="item in primaryNav" :key="item.path" :to="item.path" @click="menuOpen = false">
+            <span>{{ item.label }}</span><b aria-hidden="true">→</b>
+          </router-link>
+        </nav>
+        <form class="menu-card menu-search-card" @submit.prevent="submitSearch">
+          <label for="menu-search">Search articles</label>
+          <div>
+            <input id="menu-search" v-model="menuQuery" type="search" placeholder="Type to explore" />
+            <button type="submit" aria-label="Search">→</button>
+          </div>
+        </form>
+        <router-link to="/lab" class="menu-card labs-card" @click="menuOpen = false">
+          <span class="labs-mark">✦</span><strong>LABS</strong><b>→</b>
+        </router-link>
+      </aside>
+    </Transition>
+
+    <CommandPalette v-model="showPalette" />
+
+    <div class="route-curtain" :class="`is-${curtainPhase}`" aria-hidden="true">
+      <span>LOADING</span>
+    </div>
+
+    <main class="site-main" :class="{ 'is-inner-page': !isHome, 'is-case-page': route.name === 'ProjectDetail', 'is-about-page': route.name === 'About' }">
+      <router-view v-slot="{ Component, route: viewRoute }">
+        <component :is="Component" :key="viewRoute.fullPath" />
+      </router-view>
     </main>
 
-    <!-- ============ Footer（对标原站：分隔线 + 四栏 + Built with 行） ============ -->
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <div class="footer-rule"></div>
-
-        <div class="footer-grid">
-          <!-- 列 1：logo + 当地时间 -->
-          <div class="footer-col footer-brand">
-            <router-link to="/" class="footer-logo">阿咲</router-link>
-            <p class="footer-time">
-              {{ localTime }} <span class="blink">•</span> {{ city }}
-            </p>
+    <footer v-if="route.name !== 'ProjectDetail'" ref="footerEl" class="site-footer">
+      <div class="footer-rule"></div>
+      <div class="footer-grid">
+        <div class="footer-col-brand">
+          <router-link to="/" class="footer-brand">XIAOLAI</router-link>
+          <p class="footer-meta">{{ localTime }} · CHINA</p>
+          <div class="footer-socials">
+            <a v-if="social.github" :href="social.github" target="_blank" rel="noopener">GITHUB ↗</a>
+            <a v-if="social.email" :href="`mailto:${social.email}`">EMAIL ↗</a>
+            <a href="/feed.xml">RSS ↗</a>
           </div>
-
-          <!-- 列 3：导航 -->
-          <nav class="footer-col footer-nav">
-            <router-link to="/">Work</router-link>
-            <router-link to="/gallery">Art</router-link>
-            <router-link to="/about">About</router-link>
-            <router-link to="/archives">Blog</router-link>
-          </nav>
-
-          <!-- 列 4：联系 -->
-          <div class="footer-col footer-contact">
-            <p class="contact-label">Let's chat!</p>
-            <p class="contact-email">
-              <a v-if="social.email" :href="'mailto:' + social.email" class="email-link">
-                {{ social.email }} <span class="email-arrow">↗</span>
-              </a>
-              <a v-else-if="social.github" :href="social.github" target="_blank" rel="noopener" class="email-link">
-                GitHub <span class="email-arrow">↗</span>
-              </a>
-            </p>
-            <div class="footer-social">
-              <a v-if="social.github" :href="social.github" target="_blank" rel="noopener" title="GitHub">
-                <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true">
-                  <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
-                </svg>
-              </a>
-              <a v-if="social.bilibili" :href="social.bilibili" target="_blank" rel="noopener" title="哔哩哔哩">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="8" width="18" height="12" rx="3"/>
-                  <path d="M8 4l3 4M16 4l-3 4M9.5 13v2M14.5 13v2"/>
-                </svg>
-              </a>
+        </div>
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <router-link to="/">HOME</router-link>
+          <router-link to="/about">ABOUT</router-link>
+          <router-link to="/projects">PROJECTS</router-link>
+          <router-link to="/archives">WRITING</router-link>
+          <router-link to="/lab">LABS</router-link>
+        </nav>
+        <div class="footer-col-action">
+          <form class="footer-search" @submit.prevent="submitFooterSearch">
+            <label for="footer-search-input">探索归档与文章</label>
+            <div class="footer-search-row">
+              <input id="footer-search-input" v-model="footerQuery" type="search" placeholder="输入关键词搜索..." />
+              <button type="submit" aria-label="搜索">→</button>
             </div>
-          </div>
+          </form>
+          <button type="button" class="back-to-top" aria-label="返回顶部" @click="handleBackToTop">↑</button>
         </div>
       </div>
     </footer>
+    <NextPagePortal v-if="route.name !== 'ArticleDetail' && route.name !== 'ProjectDetail'" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useThemeStore } from '@/stores/theme'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { siteApi } from '@/api'
+import CommandPalette from '@/components/motion/CommandPalette.vue'
+import NextPagePortal from '@/components/motion/NextPagePortal.vue'
+import {
+  destroySmoothScroll,
+  initSmoothScroll,
+  onScrollFrame,
+  pauseSmoothScroll,
+  resumeSmoothScroll,
+  scrollToInstant,
+  scrollToTop,
+} from '@/composables/useLusionScroll'
+import {
+  playChime,
+  playClick,
+  setSynthAudioEnabled,
+} from '@/utils/synthAudio'
 import '@/assets/styles/apple-front.scss'
 
-const themeStore = useThemeStore()
-const router = useRouter()
 const route = useRoute()
-
+const router = useRouter()
+const footerEl = ref<HTMLElement | null>(null)
 const menuOpen = ref(false)
-const showSearch = ref(false)
-const searchKeyword = ref('')
-const siteTitle = ref('咲来的 Blog')
-const description = ref('')
+const showPalette = ref(false)
+const soundOn = ref(false)
+const preloaderSeen =
+  typeof window !== 'undefined' && sessionStorage.getItem('xiaolai-preloader-seen') === '1'
+const showPreloader = ref(!preloaderSeen)
+const progress = ref(0)
+const curtainPhase = ref<'idle' | 'covering' | 'revealing'>('idle')
+const scrollProgress = ref(0)
+const localTime = ref('00:00:00')
+const menuQuery = ref('')
+const footerQuery = ref('')
 const social = ref<Record<string, string>>({})
-const localTime = ref('')
-const city = ref('中国')
+const primaryNav = [
+  { label: 'HOME', path: '/' },
+  { label: 'WRITING', path: '/archives' },
+  { label: 'PROJECTS', path: '/projects' },
+  { label: 'ABOUT', path: '/about' },
+]
+const isHome = computed(() => route.name === 'Home')
+const preloaderMarkStyle = computed(() => ({
+  transform: `rotate(${progress.value * 1.8}deg) scale(${1 + progress.value / 140})`,
+}))
 
-// 首页 bare 模式：页面自带渐变 PageHeader，不渲染精简头
-const isBare = computed(() => route.meta.bare === true)
-// 前台常规内页采用 StyleKit Apple 风格（排除首页与 /toys/sketchbook 创意页）
-const isAppleInner = computed(() => !isBare.value && route.name !== 'ToySketchbook')
+let clockTimer: number | undefined
+let preloaderTimer: number | undefined
+let revealTimer: number | undefined
+let removeBeforeEach: (() => void) | undefined
+let removeAfterEach: (() => void) | undefined
+let offScrollFrame: (() => void) | undefined
 
-watch(isAppleInner, (val) => {
-  document.body.classList.toggle('apple-front-body', val)
-}, { immediate: true })
+const odometerDigits = computed(() => {
+  const value = Math.round(progress.value)
+  return [Math.floor(value / 100) % 10, Math.floor(value / 10) % 10, value % 10]
+})
 
-const moreActive = computed(() =>
-  ['/series', '/categories', '/tags'].some((p) =>
-    route.path === p || route.path.startsWith(p + '/')))
+const STANDALONE_ROUTES = new Set(['Gallery3D', 'Film', 'MusicLibrary', 'ToyPolaroid', 'AdminLogin', 'Dashboard'])
 
-let timer: number | undefined
-
-function tick() {
-  localTime.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+function updateClock() {
+  localTime.value = new Date().toLocaleTimeString('en-GB', { hour12: false })
 }
 
+function syncScrollPause() {
+  if (menuOpen.value || showPalette.value || route.name === 'ProjectDetail') {
+    pauseSmoothScroll()
+  } else {
+    resumeSmoothScroll()
+  }
+}
+
+function syncNonHomeDarkness() {
+  if (route.name === 'Home') return
+  if (route.name === 'About') {
+    const footerTop = footerEl.value?.getBoundingClientRect().top ?? window.innerHeight * 2
+    const t = Math.max(0, Math.min(1, (footerTop - 20) / 100))
+    document.documentElement.style.setProperty('--lusion-darkness', t.toFixed(3))
+    document.documentElement.style.removeProperty('--lusion-scene-bg')
+  } else {
+    document.documentElement.style.setProperty('--lusion-darkness', '0')
+    document.documentElement.style.removeProperty('--lusion-scene-bg')
+  }
+}
+
+function toggleSound() {
+  soundOn.value = !soundOn.value
+  setSynthAudioEnabled(soundOn.value)
+  if (soundOn.value) playChime()
+}
+
+function openPalette() {
+  showPalette.value = true
+  if (soundOn.value) playClick()
+}
+
+function toggleMenu() {
+  menuOpen.value = !menuOpen.value
+  if (soundOn.value) playChime()
+}
+
+function submitSearch() {
+  const query = menuQuery.value.trim()
+  if (query) router.push({ path: '/search', query: { q: query } })
+  menuOpen.value = false
+}
+
+function submitFooterSearch() {
+  const query = footerQuery.value.trim()
+  if (query) {
+    router.push({ path: '/search', query: { q: query } })
+    footerQuery.value = ''
+  }
+}
+
+function handleBackToTop() {
+  if (soundOn.value) playClick()
+  scrollToTop(false)
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    showPalette.value = !showPalette.value
+  }
+}
+
+watch([menuOpen, showPalette, () => route.name], () => {
+  syncScrollPause()
+})
+
+watch(() => route.fullPath, () => {
+  menuOpen.value = false
+  syncNonHomeDarkness()
+})
+
 onMounted(async () => {
-  tick()
-  timer = window.setInterval(tick, 1000)
+  document.body.classList.add('apple-front-body', 'lusion-body')
+  updateClock()
+  clockTimer = window.setInterval(updateClock, 1000)
+  window.addEventListener('keydown', onKeydown)
+
+  initSmoothScroll()
+  syncScrollPause()
+  offScrollFrame = onScrollFrame(({ progress: docProgress }) => {
+    scrollProgress.value = docProgress
+    syncNonHomeDarkness()
+  })
+
+  removeBeforeEach = router.beforeEach(async (to, from) => {
+    if (to.path === from.path) return true
+    if (to.path.startsWith('/admin') || from.path.startsWith('/admin')) return true
+    if (STANDALONE_ROUTES.has(String(to.name)) || STANDALONE_ROUTES.has(String(from.name))) return true
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true
+
+    window.clearTimeout(revealTimer)
+    curtainPhase.value = 'covering'
+    await new Promise((resolve) => window.setTimeout(resolve, 220))
+    return true
+  })
+
+  removeAfterEach = router.afterEach((to, from) => {
+    if (to.path === from.path) return
+    scrollToInstant(0)
+    syncNonHomeDarkness()
+    if (curtainPhase.value === 'covering') {
+      window.clearTimeout(revealTimer)
+      revealTimer = window.setTimeout(() => {
+        curtainPhase.value = 'revealing'
+        revealTimer = window.setTimeout(() => {
+          curtainPhase.value = 'idle'
+        }, 360)
+      }, 60)
+    }
+  })
+
+  if (showPreloader.value) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) {
+      progress.value = 100
+      showPreloader.value = false
+      sessionStorage.setItem('xiaolai-preloader-seen', '1')
+    } else {
+      const duration = 1200
+      const start = performance.now()
+      const tick = (now: number) => {
+        progress.value = Math.min(100, Math.round(((now - start) / duration) * 100))
+        if (progress.value < 100) {
+          preloaderTimer = requestAnimationFrame(tick)
+        } else {
+          sessionStorage.setItem('xiaolai-preloader-seen', '1')
+          window.setTimeout(() => { showPreloader.value = false }, 220)
+        }
+      }
+      preloaderTimer = requestAnimationFrame(tick)
+    }
+  }
+
   try {
-    const res = await siteApi.getConfig()
-    if (res.data.code === 200) {
-      const config = res.data.data
-      if (config.site_title) siteTitle.value = config.site_title
-      description.value = config.site_description || ''
+    const response = await siteApi.getConfig()
+    if (response.data?.code === 200) {
       social.value = {
-        github: config.social_github || '',
-        email: config.social_email || '',
-        bilibili: config.social_bilibili || '',
+        github: response.data.data?.social_github || '',
+        email: response.data.data?.social_email || '',
       }
     }
-  } catch (e) {
-    // Use defaults
+  } catch {
+    // The shell remains usable without the optional site config API.
   }
 })
 
 onUnmounted(() => {
-  window.clearInterval(timer)
-  document.body.classList.remove('apple-front-body')
+  document.body.classList.remove('apple-front-body', 'lusion-body')
+  window.clearInterval(clockTimer)
+  if (preloaderTimer) cancelAnimationFrame(preloaderTimer)
+  window.clearTimeout(revealTimer)
+  window.removeEventListener('keydown', onKeydown)
+  removeBeforeEach?.()
+  removeAfterEach?.()
+  offScrollFrame?.()
+  destroySmoothScroll()
+  setSynthAudioEnabled(false)
 })
-
-function onMoreNav(path: string) {
-  menuOpen.value = false
-  router.push(path)
-}
-
-function doSearch() {
-  if (searchKeyword.value.trim()) {
-    router.push({ name: 'Search', query: { q: searchKeyword.value.trim() } })
-    showSearch.value = false
-    searchKeyword.value = ''
-  }
-}
 </script>
 
 <style scoped>
-/* ============ 内页精简头 ============ */
-.slim-header {
-  position: relative;
-  z-index: 100;
-  background: var(--bg-primary);
-}
-
-.slim-inner {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 24px 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.site-logo {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.0125em;
-  color: var(--text-primary) !important;
-  white-space: nowrap;
-}
-
-.pill-nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.pill-nav > a,
-.more-trigger {
-  padding: 5px 14px 4px;
-  border-radius: 999px;
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: 0.005em;
-  color: var(--text-muted);
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  transition: color 0.2s ease-out;
-  outline: none;
-}
-
-.pill-nav > a:hover,
-.more-trigger:hover {
-  color: var(--text-secondary);
-}
-
-.pill-nav > a.active {
-  color: var(--text-secondary);
-  position: relative;
-}
-
-.pill-nav > a.active::before,
-.more-trigger.active::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background: rgba(228, 228, 234, 0.6);
-  backdrop-filter: blur(8px);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.03),
-    0 4px 14px rgba(0, 0, 0, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  z-index: -1;
-}
-
-[data-theme='dark'] .pill-nav > a.active::before,
-[data-theme='dark'] .more-trigger.active::before {
-  background: rgba(44, 44, 58, 0.7);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.icon-btn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 8px;
-  border-radius: 999px;
-  font-size: 17px;
-  display: flex;
-  align-items: center;
-  transition: background 0.2s, color 0.2s;
-}
-
-.icon-btn:hover {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-}
-
-.menu-btn {
-  display: none;
-}
-
-.slim-divider {
-  max-width: 1280px;
-  margin: 0 auto;
-  height: 1px;
-  background: var(--border-color);
-}
-
-.search-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  justify-content: center;
-  padding-top: 120px;
-}
-
-.search-box {
-  width: 560px;
-  max-width: 90vw;
-}
-
-/* ============ 内容 ============ */
-.site-main {
-  min-height: calc(100vh - 420px);
-}
-
-/* ============ Footer ============ */
-.site-footer {
-  padding: 32px 0 40px;
-}
-
-.footer-inner {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 64px;
+.front-layout {
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  background: var(--lusion-scene-bg, #f0f1fa);
+  color: #000;
 }
 
-.footer-rule {
-  height: 1px;
-  background: var(--border-color);
+.hud-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 120;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 28px;
+  pointer-events: none;
 }
 
+.hud-header > * { pointer-events: auto; }
+
+.hud-logo {
+  color: color-mix(in srgb, #000 calc((1 - var(--lusion-darkness, 0)) * 100%), #fff calc(var(--lusion-darkness, 0) * 100%)) !important;
+  mix-blend-mode: normal;
+  font: 500 21px/1 'Space Grotesk', 'Arial', sans-serif;
+  letter-spacing: 0.12em;
+}
+
+.hud-actions { display: flex; gap: 10px; align-items: center; }
+
+.hud-actions button {
+  height: 45px;
+  border: 0;
+  cursor: pointer;
+  font: 500 11px/1 'IBM Plex Mono', monospace;
+  letter-spacing: 0.06em;
+  transition: background 0.25s, transform 0.25s;
+}
+
+.hud-sound {
+  width: 45px;
+  border-radius: 50%;
+  background: #e4e6ef;
+  color: #000;
+  padding: 11px 8px;
+}
+
+.hud-sound svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.hud-search, .hud-menu-button { border-radius: 999px; padding: 0 17px; }
+.hud-search { background: #2b2e3a; color: #fff; }
+.hud-search:hover { background: #1a2ffb; }
+.hud-search em { font-style: normal; margin-left: 8px; color: #8f95ad; }
+.search-icon { display: none; }
+.hud-menu-button { background: #e4e6ef; color: #000; min-width: 104px; }
+.menu-dots { display: inline-block; letter-spacing: -3px; margin-left: 8px; transition: transform 0.35s; }
+.menu-dots.cross { transform: rotate(45deg); letter-spacing: -4px; }
+
+.scroll-indicator {
+  position: fixed;
+  z-index: 100;
+  right: 12px;
+  top: 50%;
+  width: 3px;
+  height: 140px;
+  transform: translateY(-50%);
+  background: color-mix(in srgb, #000 calc((1 - var(--lusion-darkness, 0)) * 10%), #fff calc(var(--lusion-darkness, 0) * 16%));
+}
+
+.scroll-indicator span {
+  display: block;
+  height: 100%;
+  transform-origin: top;
+  background: color-mix(in srgb, #000 calc((1 - var(--lusion-darkness, 0)) * 100%), #fff calc(var(--lusion-darkness, 0) * 100%));
+}
+
+.menu-scrim { position: fixed; z-index: 110; inset: 0; background: rgba(12, 13, 18, 0.16); backdrop-filter: blur(5px); }
+.header-menu { position: fixed; z-index: 130; right: 28px; top: 78px; width: min(380px, calc(100vw - 32px)); display: grid; gap: 10px; max-height: calc(100vh - 96px); overflow-y: auto; }
+.menu-card { border-radius: 12px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.15); }
+.menu-nav-card, .menu-search-card { background: #fff; padding: 8px; }
+.menu-nav-card a { height: 62px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; color: #000 !important; font-size: 24px; letter-spacing: -0.04em; border-radius: 8px; transition: background 0.2s, color 0.2s, padding 0.2s; }
+.menu-nav-card a:hover { background: #1a2ffb; color: #fff !important; padding-inline: 23px; }
+.menu-nav-card a b { opacity: 0; transition: opacity 0.2s, transform 0.2s; font-weight: 400; }
+.menu-nav-card a:hover b { opacity: 1; transform: translateX(4px); }
+.menu-search-card { padding: 18px; }
+.menu-search-card label { display: block; margin-bottom: 12px; font: 11px/1 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: 0.1em; }
+.menu-search-card div { display: flex; background: #f0f1fa; border-radius: 6px; overflow: hidden; }
+.menu-search-card input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; padding: 13px; font: 15px 'Space Grotesk', sans-serif; }
+.menu-search-card button { width: 50px; border: 0; background: transparent; font-size: 22px; cursor: pointer; }
+.labs-card { height: 88px; padding: 0 20px; display: flex; align-items: center; gap: 14px; background: #000; color: #fff !important; }
+.labs-mark { font-size: 18px; color: #1a2ffb; }
+.labs-card strong { font: 400 30px/1 'Space Grotesk', sans-serif; letter-spacing: -0.04em; }
+.labs-card b { margin-left: auto; font-size: 22px; font-weight: 400; transition: transform 0.2s; }
+.labs-card:hover b { transform: translateX(5px); }
+
+.site-main {
+  flex: 1 0 auto;
+  min-height: 70vh;
+}
+.site-main.is-inner-page { min-height: calc(100vh - 180px); padding-top: 108px; padding-bottom: 84px; }
+.site-main.is-about-page { padding-top: 0; padding-bottom: 0; min-height: 100vh; background: #000; }
+.site-main.is-case-page { min-height: 100vh; padding: 0; }
+
+.site-footer {
+  background: #f0f1fa;
+  color: #000;
+  padding: 44px clamp(24px, 6vw, 88px) 52px;
+}
+.footer-rule { height: 1px; background: rgba(0, 0, 0, 0.12); }
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.6fr 0.7fr 1.4fr;
-  gap: 20px;
-  padding-top: 20px;
+  grid-template-columns: minmax(220px, 1.1fr) minmax(180px, 0.7fr) minmax(260px, 1.2fr);
+  gap: 32px;
+  padding-top: 34px;
+  align-items: start;
 }
-
-.footer-logo {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.0125em;
-  color: var(--text-primary) !important;
-}
-
-.footer-time {
-  margin-top: 12px;
-  font-size: 16px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.blink {
-  animation: blink 2s steps(1) infinite;
-  color: var(--accent-color);
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-.footer-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.footer-nav {
-  gap: 6px;
-}
-
-.footer-nav a {
-  font-family: var(--font-display);
-  font-size: 16px;
-  color: var(--text-muted);
-  transition: color 0.2s;
-}
-
-.footer-nav a:hover {
-  color: var(--text-secondary);
-}
-
-.contact-label {
-  font-size: 16px;
-  color: var(--text-muted);
-}
-
-.contact-email {
-  margin-top: 4px;
-}
-
-.email-link {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  word-break: break-all;
-}
-
-.email-link:hover {
-  color: #3b82f6;
-}
-
-.email-arrow {
-  display: inline-block;
-  opacity: 0;
-  margin-left: 4px;
-  transition: opacity 0.15s ease-out;
-}
-
-.email-link:hover .email-arrow {
-  opacity: 1;
-}
-
-.footer-social {
-  display: flex;
-  gap: 16px;
-  margin-top: 8px;
-}
-
-.footer-social a {
-  color: var(--text-muted);
-  display: inline-flex;
-  transition: color 0.2s, transform 0.2s;
-}
-
-.footer-social a:hover {
-  color: var(--text-secondary);
-  transform: translateY(-2px);
-}
-
-@media (max-width: 768px) {
-  .slim-inner {
-    padding: 16px 24px;
-  }
-
-  .pill-nav {
-    display: none;
-    position: absolute;
-    top: 64px;
-    left: 12px;
-    right: 12px;
-    background: var(--card-bg);
-    flex-direction: column;
-    align-items: stretch;
-    padding: 10px;
-    border-radius: 20px;
-    box-shadow: var(--shadow-hover);
-    gap: 2px;
-    z-index: 99;
-  }
-
-  .pill-nav.nav-open {
-    display: flex;
-  }
-
-  .pill-nav > a,
-  .more-trigger {
-    justify-content: center;
-  }
-
-  .menu-btn {
-    display: flex;
-  }
-
-  .footer-inner {
-    padding: 0 24px;
-  }
-
-  .footer-grid {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-}
-
-/* ============ Apple Style 内页 Vibrancy Nav & 页脚适配（不影响首页） ============ */
-.apple-surface .slim-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: rgba(255, 255, 255, 0.80);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.apple-surface[data-theme='dark'] .slim-header {
-  background: rgba(29, 29, 31, 0.80);
-}
-
-.apple-surface .slim-inner {
-  max-width: 1080px;
+.footer-brand { color: #000 !important; font: 500 22px/1 'Space Grotesk', sans-serif; letter-spacing: 0.12em; }
+.footer-meta { margin-top: 14px; color: #4a4d5e; font: 11px 'IBM Plex Mono', monospace; letter-spacing: 0.08em; }
+.footer-socials { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 14px 18px; }
+.footer-socials a, .footer-nav a { color: #000; font: 11px 'IBM Plex Mono', monospace; letter-spacing: 0.08em; }
+.footer-socials a:hover, .footer-nav a:hover { color: #1a2ffb; }
+.footer-nav { display: flex; flex-direction: column; gap: 12px; }
+.footer-col-action { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.footer-search { flex: 1; max-width: 340px; }
+.footer-search label { display: block; margin-bottom: 12px; font: 400 clamp(22px, 2.2vw, 30px)/1.1 'Space Grotesk', sans-serif; letter-spacing: -0.04em; color: #000; }
+.footer-search-row { display: flex; align-items: center; background: #e4e6ef; border-radius: 10px; overflow: hidden; padding: 0 4px 0 14px; }
+.footer-search-row input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 13px 0; font: 14px 'Space Grotesk', sans-serif; color: #000; }
+.footer-search-row button { width: 42px; height: 42px; border: 0; background: transparent; color: #000; font-size: 20px; cursor: pointer; transition: transform 0.2s ease, color 0.2s ease; }
+.footer-search-row button:hover { transform: translateX(3px); color: #1a2ffb; }
+.back-to-top {
+  flex: none;
+  width: 52px;
   height: 52px;
-  padding: 0 24px;
-}
-
-.apple-surface .slim-divider {
-  display: none;
-}
-
-.apple-surface .site-logo {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.apple-surface .pill-nav {
-  gap: 24px;
-}
-
-.apple-surface .pill-nav > a,
-.apple-surface .more-trigger {
-  padding: 6px 2px;
-  border-radius: 0;
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--text-secondary);
+  border: 0;
+  border-radius: 50%;
+  background: #000;
+  color: #fff;
+  font: 22px/1 Arial, sans-serif;
   cursor: pointer;
+  transition: background 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.back-to-top:hover { background: #1a2ffb; transform: translateY(-3px); }
+
+.preloader { position: fixed; z-index: 999; inset: 0; background: #000; color: #fff; overflow: hidden; }
+.preloader-odometer { position: absolute; left: 24px; bottom: 10px; display: flex; gap: .01em; height: clamp(72px, 13vw, 160px); overflow: hidden; font: 400 clamp(72px, 13vw, 160px) / .9 'Space Grotesk', sans-serif; letter-spacing: -.08em; }
+.preloader-odometer > span { display: block; overflow: hidden; height: 100%; }
+.preloader-odometer > span > i { display: flex; flex-direction: column; font-style: normal; transition: transform .16s cubic-bezier(.2,.75,.2,1); }
+.preloader-odometer b { display: block; height: 1em; font-weight: 400; }
+.preloader-mark { position: absolute; top: 50%; left: 50%; width: 110px; height: 110px; transform-origin: center; translate: -50% -50%; }
+.preloader-mark i, .preloader-mark b { position: absolute; display: block; background: #fff; }
+.preloader-mark i { width: 28px; height: 110px; left: 0; top: 0; }
+.preloader-mark b { width: 84px; height: 28px; left: 0; bottom: 0; }
+
+.menu-pop-enter-active, .menu-pop-leave-active { transition: opacity 0.22s, transform 0.32s cubic-bezier(0.2, 0.75, 0.2, 1); }
+.menu-pop-enter-from, .menu-pop-leave-to { opacity: 0; transform: translateY(-12px) scale(0.97); }
+
+/* Unified route curtain wipe */
+.route-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 998;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #fff;
+  pointer-events: none;
+  clip-path: inset(100% 0 0 0);
+  opacity: 0;
+  will-change: clip-path, opacity;
+}
+.route-curtain span {
+  font: 500 15px 'IBM Plex Mono', monospace;
+  letter-spacing: 0.28em;
+}
+.route-curtain.is-covering {
+  opacity: 1;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.22s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.route-curtain.is-revealing {
+  opacity: 1;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.34s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-.apple-surface .pill-nav > a:hover,
-.apple-surface .more-trigger:hover {
-  color: var(--text-primary);
+@media (max-width: 820px) {
+  .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+  .footer-col-action { align-items: center; }
+  .footer-search { max-width: none; }
 }
 
-.apple-surface .pill-nav > a.active,
-.apple-surface .more-trigger.active {
-  color: var(--accent-color);
-  font-weight: 600;
-}
-
-.apple-surface .pill-nav > a.active::before,
-.apple-surface .more-trigger.active::before {
-  display: none;
-}
-
-.apple-surface .icon-btn {
-  color: var(--text-secondary);
-  padding: 7px;
-}
-
-.apple-surface .icon-btn:hover {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-}
-
-.apple-surface .search-overlay {
-  background: rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.apple-surface .search-box {
-  background: var(--card-bg);
-  border-radius: 24px;
-  padding: 20px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.16);
-}
-
-.apple-surface .site-main {
-  min-height: calc(100vh - 280px);
-  padding-bottom: 56px;
-}
-
-.apple-surface .site-footer {
-  padding: 24px 0 48px;
-}
-
-.apple-surface .footer-inner {
-  max-width: 1080px;
-  padding: 0 24px;
-}
-
-.apple-surface .footer-nav a,
-.apple-surface .email-link,
-.apple-surface .footer-social a {
-  font-family: var(--font-body);
-}
-
-.apple-surface .footer-nav a:hover,
-.apple-surface .email-link:hover,
-.apple-surface .footer-social a:hover {
-  color: var(--accent-color);
-}
-
-@media (max-width: 768px) {
-  .apple-surface .slim-inner {
-    padding: 0 18px;
-  }
-
-  .apple-surface .pill-nav {
-    top: 60px;
-    gap: 4px;
-    padding: 12px;
-    background: var(--card-bg);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.14);
-  }
-
-  .apple-surface .pill-nav > a,
-  .apple-surface .more-trigger {
-    padding: 10px 14px;
-    border-radius: 12px;
-  }
-
-  .apple-surface .pill-nav > a.active {
-    background: var(--bg-primary);
-  }
-
-  .apple-surface .footer-inner {
-    padding: 0 18px;
-  }
+@media (max-width: 640px) {
+  .hud-header { padding: 16px 14px; }
+  .hud-logo { font-size: 17px; }
+  .hud-actions { gap: 6px; }
+  .hud-actions button { height: 40px; }
+  .hud-sound { width: 40px; }
+  .hud-search { width: 40px; padding: 0; }
+  .hud-search .search-label, .hud-search em { display: none; }
+  .hud-search .search-icon { display: inline; font: 22px/1 Arial, sans-serif; }
+  .hud-menu-button { min-width: 86px; padding-inline: 12px; }
+  .header-menu { right: 14px; top: 68px; }
+  .scroll-indicator { right: 5px; }
 }
 </style>

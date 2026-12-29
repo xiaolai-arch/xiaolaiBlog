@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from '@/lib/navigation';
 import { domToPng } from 'modern-screenshot';
