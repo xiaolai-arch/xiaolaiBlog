@@ -6,4 +6,5 @@ After=network.target
 Type=oneshot
 User=root
 UMask=0077
-ExecStart=/bin/bash /path/to/ops/backup_server.sh /path/to/backend /path/to/frontend /path/to/backups /path/to/uploads /path/to/backend/uploads
+EnvironmentFile=-/etc/xiaolai-blog/ops.env
+ExecStart=/bin/bash ${OPS_ROOT}/backup_server.sh ${BACKEND_DIR} ${FRONTEND_DIR} ${BACKUP_ROOT} ${UPLOAD_DIR} ${LEGACY_UPLOAD_DIR}

@@ -12,9 +12,6 @@ import java.util.Date;
 @Component
 public class JwtTokenProvider {
 
-    /** Kept only so migration tests can assert that the old repository value is rejected. */
-    static final String DEFAULT_DEV_SECRET = "";
-
     private final SecretKey key;
     private final long expiration;
 
@@ -22,9 +19,6 @@ public class JwtTokenProvider {
                             @Value("${jwt.expiration}") long expiration) {
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException("JWT_SECRET must be configured and must not be empty");
-        }
-        if (DEFAULT_DEV_SECRET.equals(secret)) {
-            throw new IllegalStateException("The repository JWT secret is forbidden; configure an independent JWT_SECRET");
         }
         byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (secretBytes.length < 32) {

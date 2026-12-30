@@ -1,23 +1,23 @@
 # 生产运维记录
 
-2026-11-07 已在现有服务器安装并验收以下项目。服务器为 CentOS、Java 21.0.2、MySQL 5.7.44；应用使用 prod 配置。服务与数据库地址的实际情况优先于仓库开发默认值。
+2026-11-07 已在现有服务器安装并验收以下项目。服务器运行时版本和地址由未入库的运维环境文件提供，应用使用 prod 配置。
 
 ## 服务与发布
 
 - systemd 服务：`blog`，运行账号 `www`。
-- 后端：`/path/to/backend/blog-1.0.0.jar`，监听 **8081**。
-- 环境文件：`/path/to/backend/blog.env`，权限 `600 root:root`。
-- 前端：`/path/to/frontend/dist`。
-- Nginx 站点：`/path/to/nginx/site.conf`。
-- 上传文件：`/path/to/uploads`；旧目录 `/path/to/backend/uploads` 也已备份。
-- 当前可达网站入口：`http://example.invalid`。巡检和发布统一使用 HTTP，后端健康检查统一使用 `127.0.0.1:8081`。HTTPS 证书和公网 443 的当前可达性未在本记录中作为发布门禁，完成独立验证后再切换 `SITE_URL` 和巡检地址。
+- 后端：`${BACKEND_DIR}/blog-1.0.0.jar`，监听 **8081**。
+- 环境文件：`${BACKEND_DIR}/blog.env`，权限由目标服务器配置。
+- 前端：`${FRONTEND_DIR}/dist`。
+- Nginx 站点：`${NGINX_SITE_CONFIG}`。
+- 上传文件：`${UPLOAD_DIR}`；旧目录 `${BACKEND_DIR}/uploads` 也已备份。
+- 当前入口由 `${SITE_URL}` 提供。巡检和发布地址通过环境文件注入，后端健康检查默认使用本机 `8081`。HTTPS 状态不在仓库中记录。
 - Swagger/OpenAPI 文档不对公网开放。生产 profile 禁用文档，`/api-docs`、`/swagger-ui.html` 和 `/swagger-ui/**` 由安全配置拒绝访问。
 
-按当前服务器配置发布：
+在未入库的运维环境中设置 `SERVER`、`BACKEND_DIR`、`FRONTEND_DIR`、`SITE_URL` 和可选的 `OPS_ROOT` 等变量后发布：
 
 ```bash
 BACKEND_HEALTH_URL=http://127.0.0.1:8081/api/v1/rss \
-SITE_URL=http://example.invalid \
+SITE_URL=${SITE_URL} \
 bash deploy.sh all
 ```
 
@@ -25,13 +25,13 @@ bash deploy.sh all
 
 后端发布会在执行迁移前使用 `mysqldump --single-transaction --routines --triggers --no-tablespaces` 生成当前 release 目录中的 `database-before-migrations.sql`，并设置为仅属主可读。迁移失败或后端健康检查失败时，数据库不会自动回滚，脚本会输出该快照路径；恢复数据库后再重试发布，避免旧 jar 与新 schema 长时间不匹配。
 
-本次发现 prod 环境仍配置仓库默认 JWT 密钥，已在服务器本机生成并替换为独立随机密钥，未输出、下载或提交新密钥。新增启动校验：任何 profile 使用仓库默认密钥、空密钥或短于 32 字节的密钥时均拒绝启动。现有会话已失效，用户需重新登录。
+历史发布曾发现 JWT 配置需要轮换。当前代码只接受通过环境变量提供的独立密钥，空密钥或短于 32 字节的密钥会拒绝启动。密钥不记录在仓库中。
 
 发布脚本的后端健康检查会校验 RSS XML 中存在 `<rss` 标记，前端健康检查会校验首页和 `/gallery` 返回包含 Vue 应用根节点，不再只把 HTTP 200 当作页面正常。
 
 ## 备份与恢复
 
-备份脚本安装于 `/path/to/ops/backup_server.sh`，备份根目录为 `/path/to/backups`（权限 700），每天凌晨 04:15 左右执行：
+备份脚本安装于 `${OPS_ROOT}/backup_server.sh`，备份根目录为 `${BACKUP_ROOT}`（权限 700），每天凌晨 04:15 左右执行：
 
 ```bash
 systemctl list-timers xiaolai-backup.timer
@@ -41,17 +41,17 @@ journalctl -u xiaolai-backup.service -n 40
 
 备份包含一致性数据库导出、两个上传目录、前端完整文件、旧 jar、环境文件、systemd 与 Nginx 配置和 SHA-256 校验。失败不会发布为成功备份；MySQL 导出不需要 PROCESS 权限。默认保留最近 14 个成功备份，存在 `PINNED` 文件的备份长期保留；失败的临时目录不自动删除，需检查原因。备份包含私密数据，应保持权限限制，不要提交 Git。
 
-发布前的完整备份：`/path/to/backups/backup-20261107T104424Z-11354`，已标记 PINNED。本次已用该备份在独立、仅使用 Unix socket 的 MySQL 5.7 实例恢复，14 张表检查通过；重复执行本次迁移后，用户、文章、笔记、学习进度行数保持一致。临时实例和数据目录已清理。
+发布前的完整备份：`${PINNED_BACKUP}`，已标记 PINNED。本次已用该备份在独立、仅使用 Unix socket 的 MySQL 5.7 实例恢复，14 张表检查通过；重复执行本次迁移后，用户、文章、笔记、学习进度行数保持一致。临时实例和数据目录已清理。
 
 复跑恢复演练：
 
 ```bash
-bash /path/to/ops/verify_backup.sh \
-  /path/to/backups/backup-20261107T104424Z-11354 \
-  /path/to/ops/migrations
+bash ${OPS_ROOT}/verify_backup.sh \
+  ${PINNED_BACKUP} \
+  ${OPS_ROOT}/migrations
 ```
 
-该命令需要 root，用服务器现有 MySQL 二进制创建临时实例，最大连接数 10、缓冲池 64MB，不连接运行中的生产数据库。完整备份已复制到本机私有目录 `/path/to/local-backups/`；每日自动备份目前保存在服务器，本机副本的持续定时拉取尚未配置。
+该命令需要 root，用服务器现有 MySQL 二进制创建临时实例，最大连接数 10、缓冲池 64MB，不连接运行中的生产数据库。完整备份已复制到本机私有目录 `${LOCAL_BACKUP_COPY}/`；每日自动备份目前保存在服务器，本机副本的持续定时拉取尚未配置。
 
 ## 巡检与验收
 
@@ -60,7 +60,7 @@ bash /path/to/ops/verify_backup.sh \
 ```bash
 systemctl status xiaolai-health.service
 journalctl -u xiaolai-health.service -n 50
-python3 /path/to/ops/check_site.py http://example.invalid
+python3 ${OPS_ROOT}/check_site.py ${SITE_URL}
 ```
 
 尚未连接邮件、短信或聊天工具等外部通知渠道。失败信息目前在服务器日志中。
@@ -69,9 +69,9 @@ python3 /path/to/ops/check_site.py http://example.invalid
 
 ```bash
 set -a
-. /path/to/backend/blog.env
+. ${BACKEND_DIR}/blog.env
 set +a
-python3 /path/to/ops/acceptance_server.py
+python3 ${OPS_ROOT}/acceptance_server.py
 ```
 
 `BASE_URL` 可覆盖后端地址。需要认证流程时，应使用隔离数据库运行 Maven 集成测试，不要把生产凭据传给此脚本。
@@ -80,7 +80,7 @@ python3 /path/to/ops/acceptance_server.py
 
 以下段落是旧版本发布记录。提交 `c39b0fa` 已移除前台账号、私人笔记、学习进度和复习计划功能，历史记录中的这些功能描述不代表当前部署能力。
 
-文章写作、笔记管理、账号设置、系列阅读与学习计划升级已发布，详见 [功能说明](../FEATURE_UPGRADE.md)。发布前备份为 `/path/to/backups/backup-20261107T121208Z-3614`；已在独立 socket-only MySQL 5.7 实例恢复并两次执行 `migration_features.sql`，保留既有行数。
+文章写作、笔记管理、账号设置、系列阅读与学习计划升级已发布，详见 [功能说明](../FEATURE_UPGRADE.md)。发布前备份为 `${FEATURE_BACKUP}`；已在独立 socket-only MySQL 5.7 实例恢复并两次执行 `migration_features.sql`，保留既有行数。
 
 本次服务端与本机构建 SHA-256 一致：
 
@@ -89,9 +89,9 @@ python3 /path/to/ops/acceptance_server.py
 
 更新后的验收脚本不再提升临时账号权限，直接验证普通用户改密，并检查笔记版本恢复、回收站和学习计划。发布后运行通过，自己创建的用户、笔记、版本、计划、进度与登录记录均已清理。
 
-历史记录曾记载 `example.invalid` 的 Let's Encrypt 证书和 443 配置。该记录不作为当前公网 HTTPS 已可用的证明，当前发布仍以本文件顶部的 HTTP 入口为准。
+历史记录中的证书和 443 信息已从仓库移除，当前发布不依赖仓库内的 HTTPS 记录。
 
-历史记录曾说明服务器本机 HTTPS 检查通过，但公网 443 访问仍需云端入站验证。当前没有启用强制 HTTPS 跳转，HTTP 首页和 API 继续作为发布入口。旧 Nginx 配置备份路径仍保留在 `/path/to/nginx-backup.conf`。
+HTTPS、证书和云端入站策略由目标环境单独管理，仓库不保存其路径或验证记录。
 
 服务器没有 SMTP 配置，`/api/v1/auth/recovery` 实际返回 `enabled:false`。不要把已实现邮件接口描述成已开通找回服务。公网 HTTPS 与 SMTP 投递均验收成功后，再启用 `APP_PUBLIC_URL` 及邮件配置，并更新巡检、RSS 站点地址及 HTTP 跳转策略。
 

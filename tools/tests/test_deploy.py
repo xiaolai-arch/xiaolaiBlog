@@ -64,8 +64,11 @@ class DeployRegressionTest(unittest.TestCase):
 
     def test_wrapper_defaults_match_current_runtime_endpoints(self):
         source = (ROOT / "deploy.sh").read_text()
+        self.assertIn(': "${SERVER:?SERVER is required}"', source)
+        self.assertIn(': "${BACKEND_DIR:?BACKEND_DIR is required}"', source)
+        self.assertIn(': "${FRONTEND_DIR:?FRONTEND_DIR is required}"', source)
+        self.assertIn(': "${SITE_URL:?SITE_URL is required}"', source)
         self.assertIn("BACKEND_HEALTH_URL=${BACKEND_HEALTH_URL:-http://127.0.0.1:8081/api/v1/rss}", source)
-        self.assertIn("SITE_URL=${SITE_URL:-http://example.invalid}", source)
 
     def test_backend_health_is_remote_and_success_keeps_new_jar(self):
         result = self.run_script(self.backend())

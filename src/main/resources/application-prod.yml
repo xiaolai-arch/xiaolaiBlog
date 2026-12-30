@@ -19,9 +19,9 @@ jwt:
   expiration: 86400000
 
 app:
-  public-url: ${APP_PUBLIC_URL:http://example.invalid}
+  public-url: ${APP_PUBLIC_URL}
   cors:
-    allowed-origins: ${APP_CORS_ORIGINS:https://example.invalid,https://xiaolai.cyou}
+    allowed-origins: ${APP_CORS_ORIGINS}
 
 upload:
-  path: /path/to/uploads
+  path: ${UPLOAD_PATH:./uploads}

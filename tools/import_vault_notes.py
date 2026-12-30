@@ -19,7 +19,7 @@ import urllib.request
 
 DRY_RUN = "--dry-run" in sys.argv
 
-BASE = "http://example.invalid"
+BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8081").rstrip("/")
 VAULT = pathlib.Path(r"C:\Users\34191\Documents\Java全栈")
 ADMIN_USER = "admin"
 # 密码不进仓库：运行前 export BLOG_ADMIN_PASS=xxx（Windows: set BLOG_ADMIN_PASS=xxx）

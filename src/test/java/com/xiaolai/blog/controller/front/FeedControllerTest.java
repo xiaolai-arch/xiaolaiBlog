@@ -74,7 +74,7 @@ class FeedControllerTest {
         String xml = resp.getContentAsString();
 
         assertThat(xml).contains("<title>A &amp; B</title>");
-        assertThat(xml).contains("https://example.invalid/articles/%E4%B8%AD%E6%96%87%20slug");
+        assertThat(xml).contains("http://localhost:3000/articles/%E4%B8%AD%E6%96%87%20slug");
         // RFC 1123 uses GMT for UTC and numeric offsets for other time zones.
         String date = xml.substring(xml.indexOf("<pubDate>") + "<pubDate>".length(), xml.indexOf("</pubDate>"));
         ZonedDateTime parsedDate = ZonedDateTime.parse(date, DateTimeFormatter.RFC_1123_DATE_TIME);

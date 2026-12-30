@@ -31,7 +31,7 @@
 
 邮箱验证和密码找回的完整代码已实现，包含 30 分钟有效期、只保存令牌哈希、单次使用、来源限频、验证邮箱要求和改密后的会话撤销。自动化测试使用模拟邮件服务验证完整发送/确认流程与发送失败回滚，未向真实邮箱发测试邮件。
 
-**生产尚未开通邮件找回**：服务器没有 SMTP 凭据，公网 HTTPS 也未连通，因此页面明确显示不可用，不声称发送成功。开通需要配置 `spring.mail.host/port/username/password`、服务商要求的 TLS 参数，以及 `app.public-url=https://example.invalid`。可使用 Spring Boot 对应环境变量 `SPRING_MAIL_*` 和 `APP_PUBLIC_URL`；凭据只放服务器环境文件。正式开通前应以受控邮箱完成投递验收。
+**生产尚未开通邮件找回**：服务器没有 SMTP 凭据，公网 HTTPS 也未连通，因此页面明确显示不可用，不声称发送成功。开通需要配置 `spring.mail.host/port/username/password`、服务商要求的 TLS 参数，以及环境变量 `APP_PUBLIC_URL`。可使用 Spring Boot 对应环境变量 `SPRING_MAIL_*`；凭据只放服务器环境文件。正式开通前应以受控邮箱完成投递验收。
 
 ## 升级与验证
 

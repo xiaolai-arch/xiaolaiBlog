@@ -29,7 +29,7 @@ public class FeedController {
     private final TextContentRenderer textRenderer = TextContentRenderer.builder().build();
 
     public FeedController(ArticleMapper articleMapper) {
-        this(articleMapper, "https://example.invalid");
+        this(articleMapper, "http://localhost:3000");
     }
 
     @Autowired

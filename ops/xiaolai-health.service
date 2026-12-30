@@ -7,4 +7,5 @@ Type=oneshot
 User=nobody
 NoNewPrivileges=true
 PrivateTmp=true
-ExecStart=/usr/bin/python3 /path/to/ops/check_site.py http://example.invalid
+EnvironmentFile=-/etc/xiaolai-blog/ops.env
+ExecStart=/usr/bin/python3 ${OPS_ROOT}/check_site.py ${SITE_URL}

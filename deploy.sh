@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Usage: bash deploy.sh backend|frontend|all
-# Optional overrides: SERVER, BACKEND_DIR, FRONTEND_DIR, BACKEND_HEALTH_URL, SITE_URL.
+# Required deployment settings: SERVER, BACKEND_DIR, FRONTEND_DIR and SITE_URL.
 set -euo pipefail
-SERVER=${SERVER:-deploy@server.example.invalid}
-BACKEND_DIR=${BACKEND_DIR:-/path/to/backend}
-FRONTEND_DIR=${FRONTEND_DIR:-/path/to/frontend}
+: "${SERVER:?SERVER is required}"
+: "${BACKEND_DIR:?BACKEND_DIR is required}"
+: "${FRONTEND_DIR:?FRONTEND_DIR is required}"
+: "${SITE_URL:?SITE_URL is required}"
 BACKEND_HEALTH_URL=${BACKEND_HEALTH_URL:-http://127.0.0.1:8081/api/v1/rss}
-SITE_URL=${SITE_URL:-http://example.invalid}
 # Keep the existing Git Bash tool locations available without overriding a configured JDK.
 if [ -z "${JAVA_HOME:-}" ] && [ -d /c/tools/jdk-21.0.12.1+1 ]; then
   export JAVA_HOME=/c/tools/jdk-21.0.12.1+1

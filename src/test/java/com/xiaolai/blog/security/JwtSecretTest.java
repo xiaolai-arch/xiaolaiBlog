@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JwtSecretTest {
     @Test
-    void rejectsRepositoryDefaultSecretInEveryProfile() {
+    void rejectsBlankSecretInEveryProfile() {
         assertThrows(IllegalStateException.class, () ->
-                new JwtTokenProvider(JwtTokenProvider.DEFAULT_DEV_SECRET, 60000));
+                new JwtTokenProvider("", 60000));
     }
 
     @Test

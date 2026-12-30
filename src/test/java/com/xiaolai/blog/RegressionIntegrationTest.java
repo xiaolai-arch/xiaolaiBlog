@@ -139,7 +139,7 @@ class RegressionIntegrationTest {
     @Test
     void galleryValidatesPaginationAndNeverExposesStoragePaths() throws Exception {
         db.update("INSERT INTO media(id,original_name,title,category_id,stored_name,url,path,type,size,create_time) " +
-                "VALUES(1,'photo.jpg','Photo',1,'generated.jpg','/uploads/photo.jpg','/path/to/uploads/photo.jpg','image/jpeg',12,CURRENT_TIMESTAMP)");
+                "VALUES(1,'photo.jpg','Photo',1,'generated.jpg','/uploads/photo.jpg','/tmp/blog/uploads/photo.jpg','image/jpeg',12,CURRENT_TIMESTAMP)");
 
         mvc.perform(get("/api/v1/gallery/images").param("page", "0")).andExpect(jsonPath("$.code").value(422));
         mvc.perform(get("/api/v1/gallery/images").param("size", "-1")).andExpect(jsonPath("$.code").value(422));
@@ -248,7 +248,7 @@ class RegressionIntegrationTest {
 
     @Test
     void mediaUpdateRejectsUnknownCategory() throws Exception {
-        db.update("INSERT INTO media(id,original_name,title,category_id,stored_name,url,path,type,size) VALUES(1,'photo.jpg','Photo',NULL,'generated.jpg','/uploads/photo.jpg','/path/to/uploads/photo.jpg','image/jpeg',12)");
+        db.update("INSERT INTO media(id,original_name,title,category_id,stored_name,url,path,type,size) VALUES(1,'photo.jpg','Photo',NULL,'generated.jpg','/uploads/photo.jpg','/tmp/blog/uploads/photo.jpg','image/jpeg',12)");
         String token = login("original123");
         mvc.perform(put("/api/v1/admin/files/1").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
