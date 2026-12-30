@@ -4,6 +4,12 @@ spring:
     username: ${DB_USERNAME:${SPRING_DATASOURCE_USERNAME}}
     password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD}}
 
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl

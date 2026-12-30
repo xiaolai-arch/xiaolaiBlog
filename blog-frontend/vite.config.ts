@@ -42,6 +42,17 @@ export default defineConfig({
     // 仅影响 .tsx/.jsx（React 岛）的 JSX 转换
     jsx: 'automatic',
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep the large 3D and UI runtimes out of the application entry chunk.
+        manualChunks(id: string) {
+          if (id.includes('/node_modules/three/')) return 'three-vendor'
+          return undefined
+        },
+      },
+    },
+  },
   server: {
     port: 3000,
     proxy: {

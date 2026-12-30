@@ -50,4 +50,13 @@ class CommentRateLimiterTest {
         req.setRemoteAddr("198.51.100.10");
         assertThat(CommentRateLimiter.clientIp(req)).isEqualTo("198.51.100.10");
     }
+
+    @Test
+    void refusesNewKeysOnceTheBoundedMapIsFull() {
+        for (int i = 0; i < 10_000; i++) {
+            assertThat(limiter.tryAcquire("key-" + i)).isTrue();
+        }
+        assertThat(limiter.tryAcquire("new-key")).isFalse();
+        assertThat(limiter.tryAcquire("key-1")).isTrue();
+    }
 }

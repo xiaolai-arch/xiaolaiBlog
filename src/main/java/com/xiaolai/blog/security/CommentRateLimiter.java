@@ -7,6 +7,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 /**
@@ -19,9 +20,11 @@ public class CommentRateLimiter {
     static final int MAX_REQUESTS = 5;
     static final long WINDOW_MILLIS = 10 * 60 * 1000L;
     private static final int MAX_TRACKED_KEYS = 10_000;
+    private static final long CLEANUP_INTERVAL_MILLIS = 60_000L;
 
     private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
     private final LongSupplier clock;
+    private final AtomicLong lastCleanup = new AtomicLong();
 
     public CommentRateLimiter() {
         this(System::currentTimeMillis);
@@ -34,8 +37,12 @@ public class CommentRateLimiter {
     /** Records an attempt for {@code key}; returns false if the key is over the limit. */
     public boolean tryAcquire(String key) {
         long now = clock.getAsLong();
-        if (hits.size() > MAX_TRACKED_KEYS) {
+        if (hits.size() > MAX_TRACKED_KEYS || now - lastCleanup.get() >= CLEANUP_INTERVAL_MILLIS) {
+            lastCleanup.set(now);
             evictExpired(now);
+        }
+        if (hits.size() >= MAX_TRACKED_KEYS && !hits.containsKey(key)) {
+            return false;
         }
         Deque<Long> window = hits.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (window) {

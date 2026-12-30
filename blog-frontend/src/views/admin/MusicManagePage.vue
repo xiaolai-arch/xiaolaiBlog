@@ -127,6 +127,16 @@
         <el-empty description="还没有上传过音乐" />
       </template>
     </el-table>
+    <el-pagination
+      v-if="total > pageSize"
+      class="list-pagination"
+      background
+      layout="prev, pager, next, total"
+      :current-page="page"
+      :page-size="pageSize"
+      :total="total"
+      @current-change="changePage"
+    />
   </div>
 </template>
 
@@ -151,6 +161,9 @@ interface MusicItem {
 
 const list = ref<MusicItem[]>([])
 const loading = ref(false)
+const page = ref(1)
+const pageSize = 50
+const total = ref(0)
 
 const uploadVisible = ref(false)
 const uploading = ref(false)
@@ -174,11 +187,20 @@ const editForm = reactive({ title: '', artist: '', album: '', lyrics: '' })
 async function loadList() {
   loading.value = true
   try {
-    const res = await musicApi.getAdminList()
-    if (res.data.code === 200) list.value = res.data.data || []
+    const res = await musicApi.getAdminList({ page: page.value, size: pageSize })
+    if (res.data.code === 200) {
+      const payload = res.data.data
+      list.value = Array.isArray(payload) ? payload : (payload?.list || [])
+      total.value = Array.isArray(payload) ? list.value.length : (payload?.total || 0)
+    }
   } finally {
     loading.value = false
   }
+}
+
+function changePage(nextPage: number) {
+  page.value = nextPage
+  loadList()
 }
 
 function openUploadDialog() {
@@ -303,6 +325,7 @@ onMounted(loadList)
 </script>
 
 <style scoped>
+.list-pagination { margin-top: 20px; justify-content: center; }
 .music-manage {
   padding: 0;
 }

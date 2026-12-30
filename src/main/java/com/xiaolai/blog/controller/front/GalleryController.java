@@ -1,6 +1,7 @@
 package com.xiaolai.blog.controller.front;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.xiaolai.blog.common.response.PageResult;
 import com.xiaolai.blog.common.response.Result;
@@ -13,6 +14,7 @@ import com.xiaolai.blog.mapper.MediaMapper;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController("frontGalleryController")
 @RequestMapping("/api/v1/gallery")
@@ -29,15 +31,22 @@ public class GalleryController {
     @GetMapping("/categories")
     public Result<List<Map<String, Object>>> categories() {
         List<MediaCategory> categories = mediaCategoryMapper.selectList(null);
+        Map<Long, Long> counts = mediaMapper.selectMaps(new QueryWrapper<Media>()
+                .select("category_id", "COUNT(*) AS media_count")
+                .isNotNull("category_id")
+                .groupBy("category_id"))
+                .stream()
+                .collect(Collectors.toMap(
+                        row -> numberValue(row, "category_id"),
+                        row -> numberValue(row, "media_count"),
+                        Long::sum));
         List<Map<String, Object>> result = new ArrayList<>();
         for (MediaCategory cat : categories) {
-            long count = mediaMapper.selectCount(
-                new LambdaQueryWrapper<Media>().eq(Media::getCategoryId, cat.getId()));
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", cat.getId());
             item.put("name", cat.getName());
             item.put("slug", cat.getSlug());
-            item.put("count", count);
+            item.put("count", counts.getOrDefault(cat.getId(), 0L));
             result.add(item);
         }
         return Result.success(result);
@@ -60,5 +69,20 @@ public class GalleryController {
         Page<Media> result = mediaMapper.selectPage(new Page<>(page, size), wrapper);
         List<GalleryImageDTO> list = result.getRecords().stream().map(GalleryImageDTO::from).toList();
         return Result.success(PageResult.of(result.getTotal(), page, size, list));
+    }
+
+    private static long numberValue(Map<String, Object> row, String name) {
+        Object value = row.get(name);
+        if (value == null) {
+            value = row.entrySet().stream()
+                    .filter(entry -> name.equalsIgnoreCase(entry.getKey()))
+                    .map(Map.Entry::getValue)
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (!(value instanceof Number number)) {
+            throw new IllegalStateException("Missing numeric gallery category count: " + name);
+        }
+        return number.longValue();
     }
 }

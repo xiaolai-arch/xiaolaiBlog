@@ -1,5 +1,7 @@
 # 缺陷修复记录
 
+> 历史修复归档。旧端口、旧功能和旧测试数量只用于追溯，不作为当前项目状态。当前配置以 `README.md` 和 `ops/README.md` 的最新段落为准。
+
 日期：2026-11-07。对应 PROJECT_REVIEW.md 中的 12 组缺陷。
 
 ## 2026-11-08 全项目复审修复
@@ -87,11 +89,7 @@ bash -n deploy.sh tools/deploy_backend.sh tools/deploy_frontend.sh
 2. 本次认证格式升级会让已有登录令牌失效，用户需要重新登录。退出登录会注销该账号所有当前令牌；密码修改也会注销全部令牌。
 3. 现有学习进度数组仍可读取，首次同步会转换为带逐项时间戳的格式。后端需先于新前端发布，避免旧后端直接覆盖合并数据。建议前后端一起发布，并提示仍打开旧页面的用户刷新。
 4. 浏览器中旧的、未区分账号的学习记录会保留，导入时要求用户确认归属；不会自动归入刚登录的账号。
-5. 部署脚本默认远端后端地址为 `http://127.0.0.1:8081/api/v1/rss`，与仓库 server.port 一致。服务器若覆盖了端口，通过 `BACKEND_HEALTH_URL` 指定实际值，例如：
-
-   ```bash
-   BACKEND_HEALTH_URL=http://127.0.0.1:8080/api/v1/rss bash deploy.sh all
-   ```
+5. 部署脚本默认远端后端地址为 `http://127.0.0.1:8081/api/v1/rss`，与仓库 `server.port`、Nginx 评论代理和当前运维记录一致。服务器若覆盖了端口，必须通过 `BACKEND_HEALTH_URL` 指定经过现场确认的实际值。
 
 6. `SERVER`、`BACKEND_DIR`、`FRONTEND_DIR`、`SITE_URL` 均可通过环境变量覆盖。服务器 backend/blog.env 提供 DB_USERNAME、DB_PASSWORD，可选 DB_HOST、DB_NAME。前端发布保留旧 hash 文件和发布目录，后续可按保留策略清理历史资源。
 

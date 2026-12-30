@@ -106,7 +106,7 @@ GitHub Actions 会在推送到 `main`、创建/更新 PR 或手动触发时执�
 SERVER=your_ssh_host \
 BACKEND_DIR=/your/backend/path \
 FRONTEND_DIR=/your/frontend/path \
-SITE_URL=https://your.domain \
+SITE_URL=http://your.domain \
 BACKEND_HEALTH_URL=http://127.0.0.1:8081/api/v1/rss \
 bash deploy.sh all
 ```

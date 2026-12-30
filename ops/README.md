@@ -10,7 +10,8 @@
 - 前端：`/path/to/frontend/dist`。
 - Nginx 站点：`/path/to/nginx/site.conf`。
 - 上传文件：`/path/to/uploads`；旧目录 `/path/to/backend/uploads` 也已备份。
-- 当前网站：`http://example.invalid`。服务器只监听 HTTP 80，尚无 TLS 证书和 HTTPS 443 监听。HTTPS 默认发布检查曾触发回滚，后按实际 HTTP 地址重新发布成功。启用 HTTPS 仍需配置证书、续期及确认云端和本机 443 入站规则；完成后同步更新巡检地址。
+- 当前可达网站入口：`http://example.invalid`。巡检和发布统一使用 HTTP，后端健康检查统一使用 `127.0.0.1:8081`。HTTPS 证书和公网 443 的当前可达性未在本记录中作为发布门禁，完成独立验证后再切换 `SITE_URL` 和巡检地址。
+- Swagger/OpenAPI 文档不对公网开放。生产 profile 禁用文档，`/api-docs`、`/swagger-ui.html` 和 `/swagger-ui/**` 由安全配置拒绝访问。
 
 按当前服务器配置发布：
 
@@ -75,7 +76,7 @@ python3 /path/to/ops/acceptance_server.py
 
 `BASE_URL` 可覆盖后端地址。需要认证流程时，应使用隔离数据库运行 Maven 集成测试，不要把生产凭据传给此脚本。
 
-## 历史功能升级与 HTTPS（2026-11-07 晚）
+## 历史记录（2026-11-07 晚）
 
 以下段落是旧版本发布记录。提交 `c39b0fa` 已移除前台账号、私人笔记、学习进度和复习计划功能，历史记录中的这些功能描述不代表当前部署能力。
 
@@ -88,9 +89,9 @@ python3 /path/to/ops/acceptance_server.py
 
 更新后的验收脚本不再提升临时账号权限，直接验证普通用户改密，并检查笔记版本恢复、回收站和学习计划。发布后运行通过，自己创建的用户、笔记、版本、计划、进度与登录记录均已清理。
 
-HTTPS 已取得 `example.invalid` 的 Let's Encrypt 证书，有效期至 **2027-02-05 11:18:10 UTC**。私钥及链位于 `/etc/nginx/ssl/example.invalid/`，仅在服务器保存。ACME 客户端为 `/root/.acme.sh/acme.sh`，源码取自 acmesh-official/acme.sh 提交 `7e87a310fda61afe92e3db6ac29f81efdf53b8c0`。`xiaolai-cert-renew.timer` 每日 03:30 加随机延迟检查续期，已启用并手动执行成功；签发使用 HTTP webroot，续期后验证并重载 Nginx。
+历史记录曾记载 `example.invalid` 的 Let's Encrypt 证书和 443 配置。该记录不作为当前公网 HTTPS 已可用的证明，当前发布仍以本文件顶部的 HTTP 入口为准。
 
-Nginx 已监听 443，服务器本机使用正确域名和证书校验访问 HTTPS 首页与 RSS 均为 200。firewalld 已允许 HTTPS。**外部网络访问 443 仍然超时**，需要检查腾讯云安全组/上游入站策略；当前凭据只可 SSH，未修改云端控制台。为保持网站可访问，没有启用强制 HTTPS 跳转，HTTP 首页和 API 继续为 200；巡检和发布仍用实际可达的 HTTP 地址。旧 Nginx 配置备份在 `/path/to/nginx-backup.conf`。
+历史记录曾说明服务器本机 HTTPS 检查通过，但公网 443 访问仍需云端入站验证。当前没有启用强制 HTTPS 跳转，HTTP 首页和 API 继续作为发布入口。旧 Nginx 配置备份路径仍保留在 `/path/to/nginx-backup.conf`。
 
 服务器没有 SMTP 配置，`/api/v1/auth/recovery` 实际返回 `enabled:false`。不要把已实现邮件接口描述成已开通找回服务。公网 HTTPS 与 SMTP 投递均验收成功后，再启用 `APP_PUBLIC_URL` 及邮件配置，并更新巡检、RSS 站点地址及 HTTP 跳转策略。
 

@@ -7,6 +7,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 /**
@@ -20,9 +21,11 @@ public class LoginRateLimiter {
     static final int MAX_ATTEMPTS = 20;
     static final long WINDOW_MILLIS = 10 * 60 * 1000L;
     private static final int MAX_TRACKED_KEYS = 10_000;
+    private static final long CLEANUP_INTERVAL_MILLIS = 60_000L;
 
     private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
     private final LongSupplier clock;
+    private final AtomicLong lastCleanup = new AtomicLong();
 
     public LoginRateLimiter() {
         this(System::currentTimeMillis);
@@ -35,8 +38,12 @@ public class LoginRateLimiter {
     /** 记录一次登录尝试；返回 false 表示该 IP 已超限，应拒绝。 */
     public boolean tryAcquire(String ip) {
         long now = clock.getAsLong();
-        if (hits.size() > MAX_TRACKED_KEYS) {
+        if (hits.size() > MAX_TRACKED_KEYS || now - lastCleanup.get() >= CLEANUP_INTERVAL_MILLIS) {
+            lastCleanup.set(now);
             evictExpired(now);
+        }
+        if (hits.size() >= MAX_TRACKED_KEYS && !hits.containsKey(ip)) {
+            return false;
         }
         Deque<Long> window = hits.computeIfAbsent(ip, k -> new ArrayDeque<>());
         synchronized (window) {

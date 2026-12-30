@@ -62,6 +62,11 @@ class DeployRegressionTest(unittest.TestCase):
     def run_script(self, command):
         return subprocess.run(command, env=self.env, text=True, capture_output=True)
 
+    def test_wrapper_defaults_match_current_runtime_endpoints(self):
+        source = (ROOT / "deploy.sh").read_text()
+        self.assertIn("BACKEND_HEALTH_URL=${BACKEND_HEALTH_URL:-http://127.0.0.1:8081/api/v1/rss}", source)
+        self.assertIn("SITE_URL=${SITE_URL:-http://example.invalid}", source)
+
     def test_backend_health_is_remote_and_success_keeps_new_jar(self):
         result = self.run_script(self.backend())
         self.assertEqual(result.returncode, 0, result.stderr)

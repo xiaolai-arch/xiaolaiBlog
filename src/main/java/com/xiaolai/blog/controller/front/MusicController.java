@@ -34,6 +34,7 @@ public class MusicController {
                 new LambdaQueryWrapper<Music>()
                         .select(Music::getId, Music::getTitle, Music::getArtist, Music::getAlbum,
                                 Music::getAudioUrl, Music::getCoverUrl, Music::getLyrics, Music::getDuration)
-                        .orderByDesc(Music::getId)));
+                        .orderByDesc(Music::getId)
+                        .last("LIMIT 500")));
     }
 }

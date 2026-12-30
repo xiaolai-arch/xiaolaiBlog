@@ -1,13 +1,19 @@
 package com.xiaolai.blog.controller.admin;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.xiaolai.blog.common.exception.BlogException;
+import com.xiaolai.blog.common.response.PageResult;
 import com.xiaolai.blog.common.response.Result;
 import com.xiaolai.blog.common.security.UploadSecurity;
+import com.xiaolai.blog.dto.MusicUpdateDTO;
+import com.xiaolai.blog.dto.MusicUploadDTO;
 import com.xiaolai.blog.entity.Music;
 import com.xiaolai.blog.mapper.MusicMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import jakarta.validation.Valid;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -39,11 +45,12 @@ public class MusicAdminController {
     @PostMapping("/upload")
     public Result<Music> upload(@RequestParam("audio") MultipartFile audio,
                                 @RequestParam(value = "cover", required = false) MultipartFile cover,
-                                @RequestParam("title") String title,
-                                @RequestParam(value = "artist", required = false) String artist,
-                                @RequestParam(value = "album", required = false) String album,
-                                @RequestParam(value = "lyrics", required = false) String lyrics,
-                                @RequestParam(value = "duration", required = false) Integer duration) {
+                                @Valid @ModelAttribute MusicUploadDTO metadata) {
+        String title = metadata.getTitle().trim();
+        String artist = blankToNull(metadata.getArtist());
+        String album = blankToNull(metadata.getAlbum());
+        String lyrics = blankToNull(metadata.getLyrics());
+        Integer duration = metadata.getDuration();
         String audioExt = UploadSecurity.extensionOf(audio.getOriginalFilename());
         String audioValidation = UploadSecurity.validateAudio(audio, audioExt, Set.copyOf(AUDIO_EXTS), MAX_AUDIO_SIZE);
         if (audioValidation != null) return Result.badRequest(audioValidation);
@@ -88,19 +95,24 @@ public class MusicAdminController {
     }
 
     @GetMapping
-    public Result<List<Music>> list() {
-        return Result.success(musicMapper.selectList(
-                new LambdaQueryWrapper<Music>().orderByDesc(Music::getId)));
+    public Result<PageResult<Music>> list(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        validatePagination(page, size);
+        Page<Music> result = musicMapper.selectPage(new Page<>(page, size),
+                new LambdaQueryWrapper<Music>().orderByDesc(Music::getId));
+        return Result.success(PageResult.of(result.getTotal(), page, size, result.getRecords()));
     }
 
     @PutMapping("/{id}")
-    public Result<Music> update(@PathVariable Long id, @RequestBody Music update) {
+    public Result<Music> update(@PathVariable Long id, @Valid @RequestBody MusicUpdateDTO update) {
         Music music = musicMapper.selectById(id);
         if (music == null) return Result.error(404, "音乐不存在");
         music.setTitle(update.getTitle());
         music.setArtist(update.getArtist());
         music.setAlbum(update.getAlbum());
         music.setLyrics(update.getLyrics());
+        if (update.getDuration() != null) music.setDuration(update.getDuration());
         musicMapper.updateById(music);
         return Result.success(music);
     }
@@ -132,7 +144,13 @@ public class MusicAdminController {
         try { Files.deleteIfExists(p); } catch (IOException ignored) {}
     }
 
-    private String extOf(String name) {
-        return UploadSecurity.extensionOf(name);
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private void validatePagination(int page, int size) {
+        if (page < 1 || size < 1 || size > 100) {
+            throw new BlogException(422, "page must be positive and size must be between 1 and 100");
+        }
     }
 }

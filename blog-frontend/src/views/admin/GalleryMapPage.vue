@@ -193,11 +193,12 @@ async function loadAll() {
   loading.value = true
   try {
     const [mediaRes, frameRes] = await Promise.all([
-      api.get('/admin/files'),
+      api.get('/admin/files', { params: { page: 1, size: 100 } }),
       galleryFrameApi.adminList(),
     ])
-    if (mediaRes.data.code === 200 && Array.isArray(mediaRes.data.data)) {
-      mediaList.value = mediaRes.data.data
+    if (mediaRes.data.code === 200) {
+      const payload = mediaRes.data.data
+      mediaList.value = Array.isArray(payload) ? payload : (payload?.list || [])
     }
     if (frameRes.data.code === 200 && Array.isArray(frameRes.data.data)) {
       for (const f of frameRes.data.data as Array<{ frameId: string; imageUrl: string; label?: string | null }>) {

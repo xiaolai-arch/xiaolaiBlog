@@ -2,6 +2,7 @@ package com.xiaolai.blog.controller.admin;
 
 import com.xiaolai.blog.mapper.SiteConfigMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
 
@@ -26,5 +27,12 @@ class SiteConfigControllerTest {
         verify(mapper, never()).selectOne(org.mockito.ArgumentMatchers.any());
         verify(mapper, never()).insert(org.mockito.ArgumentMatchers.any());
         verify(mapper, never()).updateById(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void batchUpdateIsTransactional() throws Exception {
+        assertThat(SiteConfigController.class
+                .getMethod("updateConfig", java.util.Map.class)
+                .isAnnotationPresent(Transactional.class)).isTrue();
     }
 }

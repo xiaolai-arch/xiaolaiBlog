@@ -1,8 +1,10 @@
 package com.xiaolai.blog.controller.admin;
 
 import com.xiaolai.blog.common.response.Result;
+import com.xiaolai.blog.dto.MediaCategoryDTO;
 import com.xiaolai.blog.entity.MediaCategory;
 import com.xiaolai.blog.service.MediaCategoryService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,15 +30,13 @@ public class MediaCategoryController {
     }
 
     @PostMapping
-    public Result<MediaCategory> create(@RequestBody MediaCategory category) {
-        return Result.success(mediaCategoryService.create(
-            category.getName(), category.getSlug(), category.getDescription()));
+    public Result<MediaCategory> create(@Valid @RequestBody MediaCategoryDTO dto) {
+        return Result.success(mediaCategoryService.create(dto));
     }
 
     @PutMapping("/{id}")
-    public Result<MediaCategory> update(@PathVariable Long id, @RequestBody MediaCategory category) {
-        return Result.success(mediaCategoryService.update(
-            id, category.getName(), category.getSlug(), category.getDescription()));
+    public Result<MediaCategory> update(@PathVariable Long id, @Valid @RequestBody MediaCategoryDTO dto) {
+        return Result.success(mediaCategoryService.update(id, dto));
     }
 
     @DeleteMapping("/{id}")

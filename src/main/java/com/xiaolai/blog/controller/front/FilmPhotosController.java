@@ -26,6 +26,8 @@ import java.util.Map;
 @RestController
 public class FilmPhotosController {
 
+    private static final int MAX_PHOTOS = 500;
+
     private final MediaMapper mediaMapper;
 
     @Value("${upload.path:./uploads}")
@@ -40,7 +42,8 @@ public class FilmPhotosController {
         List<Media> list = mediaMapper.selectList(
                 new LambdaQueryWrapper<Media>()
                         .likeRight(Media::getType, "image/")
-                        .orderByDesc(Media::getId));
+                        .orderByDesc(Media::getId)
+                        .last("LIMIT " + MAX_PHOTOS));
         List<Map<String, Object>> photos = new ArrayList<>();
         for (Media m : list) {
             Map<String, Object> p = new HashMap<>();

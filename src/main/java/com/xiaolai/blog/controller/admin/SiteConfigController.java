@@ -4,6 +4,7 @@ import com.xiaolai.blog.common.response.Result;
 import com.xiaolai.blog.entity.SiteConfig;
 import com.xiaolai.blog.mapper.SiteConfigMapper;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +33,7 @@ public class SiteConfigController {
     }
 
     @PutMapping
+    @Transactional
     public Result<Void> updateConfig(@RequestBody Map<String, String> configMap) {
         if (configMap == null || configMap.isEmpty()) {
             return Result.badRequest("配置不能为空");

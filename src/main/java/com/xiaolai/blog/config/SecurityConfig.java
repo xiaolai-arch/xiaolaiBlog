@@ -42,7 +42,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/comments/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/comments/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api-docs/**", "/swagger-ui/**").permitAll()
+                // API documentation is intentionally private. It is disabled in production and never public.
+                .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").denyAll()
                 .anyRequest().permitAll()
             )
             .headers(headers -> headers

@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.http.MediaType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -58,6 +59,8 @@ class RegressionIntegrationTest {
                 "create_time TIMESTAMP, update_time TIMESTAMP)");
         db.execute("CREATE TABLE media(id BIGINT AUTO_INCREMENT PRIMARY KEY, original_name VARCHAR(255), title VARCHAR(255), category_id BIGINT, " +
                 "stored_name VARCHAR(255), url VARCHAR(500), path VARCHAR(500), type VARCHAR(50), size BIGINT, create_time TIMESTAMP)");
+        db.execute("CREATE TABLE media_category(id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50) UNIQUE, slug VARCHAR(100) UNIQUE, " +
+                "description VARCHAR(200), create_time TIMESTAMP, update_time TIMESTAMP)");
         db.execute("CREATE TABLE content_revision(id BIGINT AUTO_INCREMENT PRIMARY KEY, kind VARCHAR(16), resource_id BIGINT, owner_id BIGINT, title VARCHAR(200), content CLOB, metadata CLOB, create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
         db.execute("CREATE TABLE gallery_frame(id BIGINT AUTO_INCREMENT PRIMARY KEY, frame_id VARCHAR(32) UNIQUE, image_url VARCHAR(512), label VARCHAR(255), create_time TIMESTAMP, update_time TIMESTAMP)");
         createAdmin();
@@ -160,6 +163,12 @@ class RegressionIntegrationTest {
                         .content("[{\"frameId\":\"left-1\",\"imageUrl\":\"/uploads/2026/12/a.jpg\",\"label\":\"A\"}]"))
                 .andExpect(jsonPath("$.code").value(200));
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM gallery_frame", Integer.class));
+
+        mvc.perform(put("/api/v1/admin/gallery-frames").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[{\"frameId\":\"left-1\",\"imageUrl\":\"/uploads/2026/12/a.jpg\"},{\"frameId\":\"left-1\",\"imageUrl\":\"/uploads/2026/12/b.jpg\"}]"))
+                .andExpect(jsonPath("$.code").value(422));
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM gallery_frame", Integer.class));
     }
 
     @Test
@@ -221,6 +230,43 @@ class RegressionIntegrationTest {
     }
 
     @Test
+    void mediaCategorySlugAndUniquenessAreValidated() throws Exception {
+        String token = login("original123");
+        mvc.perform(post("/api/v1/admin/media-categories").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Bad\",\"slug\":\"bad slug\"}"))
+                .andExpect(jsonPath("$.code").value(422));
+        mvc.perform(post("/api/v1/admin/media-categories").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Photos\",\"slug\":\"photos\"}"))
+                .andExpect(jsonPath("$.code").value(200));
+        mvc.perform(post("/api/v1/admin/media-categories").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Other\",\"slug\":\"photos\"}"))
+                .andExpect(jsonPath("$.code").value(422));
+    }
+
+    @Test
+    void mediaUpdateRejectsUnknownCategory() throws Exception {
+        db.update("INSERT INTO media(id,original_name,title,category_id,stored_name,url,path,type,size) VALUES(1,'photo.jpg','Photo',NULL,'generated.jpg','/uploads/photo.jpg','/path/to/uploads/photo.jpg','image/jpeg',12)");
+        String token = login("original123");
+        mvc.perform(put("/api/v1/admin/files/1").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Photo\",\"categoryId\":999}"))
+                .andExpect(jsonPath("$.code").value(422));
+    }
+
+    @Test
+    void musicUploadRejectsOversizedMetadataBeforeWritingFiles() throws Exception {
+        String token = login("original123");
+        mvc.perform(multipart("/api/v1/admin/music/upload")
+                        .file(new MockMultipartFile("audio", "track.mp3", "audio/mpeg", "fake".getBytes()))
+                        .param("title", "x".repeat(101))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.code").value(422));
+    }
+
+    @Test
     void commentRepliesMustTargetAnApprovedParentInTheSameArticle() throws Exception {
         db.update("INSERT INTO article(id,title,slug,content_md,content_html,status,deleted) VALUES(1,'One','one','','',1,0)");
         db.update("INSERT INTO article(id,title,slug,content_md,content_html,status,deleted) VALUES(2,'Two','two','','',1,0)");
@@ -231,6 +277,20 @@ class RegressionIntegrationTest {
         mvc.perform(post("/api/v1/articles/one/comments").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(jsonPath("$.code").value(422));
         assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM comment WHERE parent_id=10", Integer.class));
+    }
+
+    @Test
+    void adminCommentPaginationRejectsInvalidBounds() throws Exception {
+        String token = login("original123");
+        mvc.perform(get("/api/v1/admin/comments").header("Authorization", "Bearer " + token)
+                        .param("page", "0").param("size", "101"))
+                .andExpect(jsonPath("$.code").value(422));
+    }
+
+    @Test
+    void swaggerEndpointsAreNeverPublic() throws Exception {
+        mvc.perform(get("/api-docs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isUnauthorized());
     }
 
     @Test

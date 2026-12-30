@@ -1,6 +1,7 @@
 package com.xiaolai.blog.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import java.time.LocalDateTime;
 
@@ -14,6 +15,7 @@ public class Media {
     private Long categoryId;
     private String storedName;
     private String url;
+    @JsonIgnore
     private String path;
     private String type;
     private Long size;

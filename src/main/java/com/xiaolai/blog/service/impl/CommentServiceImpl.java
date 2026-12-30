@@ -84,6 +84,9 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     public Page<Comment> getAdminComments(int page, int size, Integer status) {
+        if (page < 1 || size < 1 || size > 100) {
+            throw new BlogException(422, "page must be positive and size must be between 1 and 100");
+        }
         Page<Comment> pageObj = new Page<>(page, size);
         LambdaQueryWrapper<Comment> wrapper = new LambdaQueryWrapper<>();
         if (status != null) {

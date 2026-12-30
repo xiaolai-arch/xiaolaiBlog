@@ -2,6 +2,8 @@ package com.xiaolai.blog.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.xiaolai.blog.common.exception.BlogException;
+import com.xiaolai.blog.common.validation.SlugUtils;
+import com.xiaolai.blog.dto.MediaCategoryDTO;
 import com.xiaolai.blog.entity.Media;
 import com.xiaolai.blog.entity.MediaCategory;
 import com.xiaolai.blog.mapper.MediaCategoryMapper;
@@ -41,27 +43,54 @@ public class MediaCategoryServiceImpl implements MediaCategoryService {
     }
 
     @Override
-    public MediaCategory create(String name, String slug, String description) {
+    public MediaCategory create(MediaCategoryDTO dto) {
+        String name = dto.getName().trim();
+        String slug = resolveSlug(dto.getSlug(), name, null);
         if (mediaCategoryMapper.selectCount(
                 new LambdaQueryWrapper<MediaCategory>().eq(MediaCategory::getName, name)) > 0) {
             throw new BlogException(422, "Category name already exists");
         }
+        if (mediaCategoryMapper.selectCount(
+                new LambdaQueryWrapper<MediaCategory>().eq(MediaCategory::getSlug, slug)) > 0) {
+            throw new BlogException(422, "Category slug already exists");
+        }
         MediaCategory cat = new MediaCategory();
         cat.setName(name);
-        cat.setSlug(slug != null ? slug : name.toLowerCase().replaceAll("\\s+", "-"));
-        cat.setDescription(description);
+        cat.setSlug(slug);
+        cat.setDescription(blankToNull(dto.getDescription()));
         mediaCategoryMapper.insert(cat);
         return cat;
     }
 
     @Override
-    public MediaCategory update(Long id, String name, String slug, String description) {
+    public MediaCategory update(Long id, MediaCategoryDTO dto) {
         MediaCategory cat = getById(id);
+        String name = dto.getName().trim();
+        String slug = resolveSlug(dto.getSlug(), name, cat.getSlug());
+        if (mediaCategoryMapper.selectCount(new LambdaQueryWrapper<MediaCategory>()
+                .eq(MediaCategory::getName, name).ne(MediaCategory::getId, id)) > 0) {
+            throw new BlogException(422, "Category name already exists");
+        }
+        if (mediaCategoryMapper.selectCount(new LambdaQueryWrapper<MediaCategory>()
+                .eq(MediaCategory::getSlug, slug).ne(MediaCategory::getId, id)) > 0) {
+            throw new BlogException(422, "Category slug already exists");
+        }
         cat.setName(name);
-        if (slug != null) cat.setSlug(slug);
-        cat.setDescription(description);
+        cat.setSlug(slug);
+        cat.setDescription(blankToNull(dto.getDescription()));
         mediaCategoryMapper.updateById(cat);
         return cat;
+    }
+
+    private String resolveSlug(String requested, String name, String current) {
+        String value = requested == null || requested.isBlank()
+                ? (current == null || current.isBlank() ? SlugUtils.from(name) : current)
+                : requested;
+        return SlugUtils.requireValid(value, "Media category slug");
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Override

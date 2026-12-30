@@ -143,6 +143,16 @@
         </div>
       </div>
     </section>
+    <el-pagination
+      v-if="total > pageSize"
+      class="list-pagination"
+      background
+      layout="prev, pager, next, total"
+      :current-page="page"
+      :page-size="pageSize"
+      :total="total"
+      @current-change="changePage"
+    />
   </div>
 </template>
 
@@ -170,6 +180,9 @@ const files = ref<MediaFile[]>([])
 const categories = ref<MediaCategory[]>([])
 const loading = ref(false)
 const filterCategoryId = ref<number | null>(null)
+const page = ref(1)
+const pageSize = 50
+const total = ref(0)
 
 // Upload dialog
 const uploadDialogVisible = ref(false)
@@ -207,14 +220,24 @@ async function loadCategories() {
 async function load() {
   loading.value = true
   try {
-    const res = await mediaApi.getList(filterCategoryId.value || undefined)
-    if (res.data.code === 200) files.value = res.data.data || []
+    const res = await mediaApi.getList(filterCategoryId.value || undefined, page.value, pageSize)
+    if (res.data.code === 200) {
+      const payload = res.data.data
+      files.value = Array.isArray(payload) ? payload : (payload?.list || [])
+      total.value = Array.isArray(payload) ? files.value.length : (payload?.total || 0)
+    }
   } catch (_) {}
   loading.value = false
 }
 
 function filterByCategory(catId: number | null) {
   filterCategoryId.value = catId
+  page.value = 1
+  load()
+}
+
+function changePage(nextPage: number) {
+  page.value = nextPage
   load()
 }
 
@@ -365,6 +388,7 @@ async function deleteCategory(cat: MediaCategory) {
 </script>
 
 <style scoped>
+.list-pagination { margin-top: 20px; justify-content: center; }
 .page-header {
   display: flex;
   justify-content: space-between;

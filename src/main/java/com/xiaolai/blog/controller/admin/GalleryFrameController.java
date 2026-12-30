@@ -7,6 +7,7 @@ import com.xiaolai.blog.entity.GalleryFrame;
 import com.xiaolai.blog.mapper.GalleryFrameMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -73,6 +74,7 @@ public class GalleryFrameController {
     }
 
     @PutMapping
+    @Transactional
     public Result<Void> save(@RequestBody List<GalleryFrame> frames) {
         if (frames == null) {
             return Result.badRequest("Invalid payload");
@@ -91,7 +93,9 @@ public class GalleryFrameController {
             if (frame.getLabel() != null && frame.getLabel().length() > 255) {
                 return Result.badRequest("Gallery frame label is too long");
             }
-            incomingIds.add(frame.getFrameId());
+            if (!incomingIds.add(frame.getFrameId())) {
+                return Result.badRequest("Duplicate gallery frame id");
+            }
             GalleryFrame existing = galleryFrameMapper.selectOne(
                     new LambdaQueryWrapper<GalleryFrame>()
                             .eq(GalleryFrame::getFrameId, frame.getFrameId()));
